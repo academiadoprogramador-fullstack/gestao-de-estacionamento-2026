@@ -916,6 +916,14 @@
     margin-left: auto;
   }
 
+  .acoes-usuario {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 10px;
+    border-left: 1px solid var(--borda-forte);
+  }
+
   .usuario {
     font-size: 13px;
     color: var(--texto-suave);

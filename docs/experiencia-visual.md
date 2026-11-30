@@ -44,6 +44,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Formulários: `.campo`, `.linha-campos`, `.campo-acao`, `.dica`, `.erro`, `.obrigatorio`. Em `.linha-campos`, `.campo-acao` acompanha a linha do controle (rótulo + 5 px) e não o rodapé do campo, para não descer quando a validação exibe `.erro`; em uma coluna o deslocamento é removido por container query.
 - Feedback: `.alerta-*`, `.badge-*`, `.carregando`, `.estado-vazio`.
 - Dados: `.tabela-rolagem`, `.mono`, `.lista-itens`.
+- Grades de vagas: `.grade-vagas`, `.vaga-card`, `.vaga-livre`, `.vaga-ocupada`, `.grupo-vagas`, `.barra-layout`, `.painel-vaga`. O cartão é um botão com nome acessível; o estado usa texto e ícone, não apenas a borda colorida.
 - Componentes Angular compartilhados: `app-cabecalho-pagina`, `app-alerta`, `app-ajuda-contextual`, `app-estado-vazio`, `app-alternador-tema`.
 
 ## 5. Ações da conta
@@ -96,3 +97,13 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - A vistoria recém-confirmada no check-in permanece visível no cartão de sucesso.
 - O documento completo do titular continua sob ação explícita e auditada; não é carregado junto do detalhe.
 - Falha de uma vistoria ou foto fica isolada no bloco afetado e não apaga os demais dados.
+
+## 11. Grades de vagas
+
+- A consulta abre em grade e mantém a lista como alternativa; as duas usam os mesmos filtros, página e dados.
+- Agrupe pelo prefixo alfabético do código, ordene naturalmente (`A-1`, `A-2`, `A-10`) e use “Outras” para códigos sem prefixo.
+- Densidade confortável/compacta e 2 a 6 colunas ou automático são preferências locais; a chave `estacionamento.vagas.layout` guarda apenas layout, nunca sessão, filtros ou dados de atendimento.
+- Vaga ocupada mostra identificador, placa, modelo e entrada; documento, vistoria e valores nunca aparecem na consulta de vagas.
+- O painel lateral usa `role="dialog"`, foco contido, Escape, clique fora e retorno do foco; após polling, atualiza sem fechar e avisa se a vaga sair do filtro.
+- No check-in, use radios nativos em grade, apenas vagas livres, erro associado ao `fieldset` e seleção preservada até a confirmação.
+- Alvos de pelo menos 44 px, nomes acessíveis, resumo de livres/ocupadas em `aria-live="polite"`, layout em uma coluna a partir de 320 px e `prefers-reduced-motion` respeitado.

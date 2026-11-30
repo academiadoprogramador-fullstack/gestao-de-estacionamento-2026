@@ -140,7 +140,7 @@ A SPA SHALL permitir escolher grade ou lista, agrupar por setor, densidade confo
 #### Scenario: Nenhum dado de sessão ou negócio na preferência
 
 - **WHEN** o armazenamento local é inspecionado depois de alterar o layout e usar a consulta
-- **THEN** existe apenas a preferência de layout, sem JWT, refresh, filtros, identificadores de vaga ou dados de atendimento
+- **THEN** existem apenas preferências visuais permitidas (tema e layout), sem JWT, refresh, filtros, identificadores de vaga ou dados de atendimento
 
 #### Scenario: Preferência não altera a consulta
 

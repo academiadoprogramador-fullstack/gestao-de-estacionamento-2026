@@ -37,7 +37,7 @@ A SPA SHALL oferecer temas claro e escuro em todas as telas, iniciar conforme a 
 #### Scenario: Nenhum dado de sessão no armazenamento
 
 - **WHEN** o armazenamento local é inspecionado após alternar o tema e autenticar
-- **THEN** existe apenas a preferência de tema, sem JWT, refresh, credenciais ou dados de negócio
+- **THEN** existem apenas preferências visuais permitidas, sem JWT, refresh, credenciais ou dados de negócio
 
 #### Scenario: Alternador acessível
 

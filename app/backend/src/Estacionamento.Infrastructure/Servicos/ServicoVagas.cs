@@ -126,8 +126,29 @@ public sealed class ServicoVagas : IServicoVagas
                 vaga.Id,
                 vaga.Codigo,
                 vaga.RowVersion,
-                Ocupada = _db.Ocupacoes.Any(ocupacao =>
-                    ocupacao.VagaId == vaga.Id && ocupacao.FimUtc == null)
+                Ocupacao = _db.Ocupacoes
+                    .Where(ocupacao => ocupacao.VagaId == vaga.Id && ocupacao.FimUtc == null)
+                    .Select(ocupacao => new
+                    {
+                        AtendimentoId = (Guid?)ocupacao.AtendimentoId,
+                        AtendimentoIdentificador = _db.Atendimentos
+                            .Where(atendimento => atendimento.Id == ocupacao.AtendimentoId)
+                            .Select(atendimento => atendimento.IdentificadorPublico)
+                            .FirstOrDefault(),
+                        Placa = _db.Atendimentos
+                            .Where(atendimento => atendimento.Id == ocupacao.AtendimentoId)
+                            .Select(atendimento => atendimento.Placa)
+                            .FirstOrDefault(),
+                        Modelo = _db.Atendimentos
+                            .Where(atendimento => atendimento.Id == ocupacao.AtendimentoId)
+                            .Select(atendimento => atendimento.Modelo)
+                            .FirstOrDefault(),
+                        EntradaUtc = _db.Atendimentos
+                            .Where(atendimento => atendimento.Id == ocupacao.AtendimentoId)
+                            .Select(atendimento => (DateTimeOffset?)atendimento.EntradaUtc)
+                            .FirstOrDefault()
+                    })
+                    .FirstOrDefault()
             })
             .ToListAsync(cancellationToken);
 
@@ -135,8 +156,13 @@ public sealed class ServicoVagas : IServicoVagas
             itens.Select(item => new VagaResumo(
                 item.Id,
                 item.Codigo,
-                item.Ocupada ? SituacaoVaga.Ocupada : SituacaoVaga.Livre,
-                Convert.ToBase64String(item.RowVersion)))
+                item.Ocupacao is null ? SituacaoVaga.Livre : SituacaoVaga.Ocupada,
+                Convert.ToBase64String(item.RowVersion),
+                item.Ocupacao?.AtendimentoId,
+                item.Ocupacao?.AtendimentoIdentificador,
+                item.Ocupacao?.Placa,
+                item.Ocupacao?.Modelo,
+                item.Ocupacao?.EntradaUtc))
                 .ToArray(),
             pagina,
             tamanho,

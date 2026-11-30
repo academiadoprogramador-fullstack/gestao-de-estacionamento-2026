@@ -6,11 +6,21 @@ namespace Estacionamento.Application.Vagas;
 public sealed record RequisicaoCadastrarVaga(string Codigo);
 
 /// <summary>Vaga com situação derivada da ocupação aberta.</summary>
+/// <remarks>
+/// Os campos de ocupação são adicionais e opcionais. Quando a vaga está livre,
+/// permanecem nulos; quando ocupada, trazem apenas a projeção operacional
+/// permitida aos três perfis, sem documento, vistoria ou dados financeiros.
+/// </remarks>
 public sealed record VagaResumo(
     Guid Id,
     string Codigo,
     string Situacao,
-    string TokenConcorrencia);
+    string TokenConcorrencia,
+    Guid? AtendimentoId = null,
+    string? AtendimentoIdentificador = null,
+    string? Placa = null,
+    string? Modelo = null,
+    DateTimeOffset? EntradaUtc = null);
 
 /// <summary>Filtro informativo da consulta de vagas.</summary>
 public sealed record FiltroVagas(string? Codigo, string? Situacao);

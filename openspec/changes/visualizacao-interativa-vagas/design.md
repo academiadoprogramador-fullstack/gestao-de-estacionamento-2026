@@ -27,11 +27,11 @@ A consulta de vagas hoje é uma tabela paginada de código e situação, servida
 
 Alternativas descartadas: novo endpoint de mapa (duplica paginação, filtros e polling), incluir o atendimento completo (expõe dados desnecessários) e consultar atendimento por vaga no cliente (N+1 e respostas tardias).
 
-### 2. Grade como visualização padrão e lista como alternativa
+### 2. Grade compacta como visualização padrão e lista como alternativa
 
-A tela `/spaces` passa a renderizar a grade por padrão e mantém a tabela para conferência. Ambas usam os mesmos itens, filtros e página. A grade usa `display: grid` com `repeat(auto-fill, minmax(190px, 1fr))` por padrão; a escolha de 2 a 6 colunas aplica `repeat(n, minmax(0, 1fr))` em telas largas e reduz por media query em telas estreitas, evitando rolagem horizontal. A lista reutiliza a tabela acessível existente.
+A tela `/spaces` passa a renderizar retângulos compactos em grade por padrão e mantém a tabela para conferência. Ambas usam os mesmos itens, filtros e página. A grade usa `display: flex; flex-wrap: wrap; gap: 8px`, com retângulos de 58×44 px no tamanho pequeno, 72×48 px no médio e 88×54 px no grande. Cada retângulo exibe apenas o código; a situação é indicada por cor e padrão (livre sólido, ocupada hachurada) e por uma legenda textual. Retângulos quebram para novas linhas conforme a largura, sem rolagem horizontal, e a lista reutiliza a tabela acessível existente.
 
-Alternativas descartadas: substituir a tabela sem alternativa (piora leitura sequencial e conferência), layout absoluto por coordenadas (não é um mapa persistido) e canvas (perde semântica e seleção nativa).
+Alternativas descartadas: cartões grandes com todos os dados visíveis (ocupam espaço e voltam ao problema anterior), grid fixo de colunas que estica os retângulos, layout absoluto por coordenadas (não é um mapa persistido) e canvas (perde semântica e seleção nativa).
 
 ### 3. Preferência local versionada, sem dados de negócio
 
@@ -42,14 +42,13 @@ A preferência fica em `localStorage` na chave `estacionamento.vagas.layout`, co
   "versao": 1,
   "visualizacao": "grade",
   "agruparPorSetor": true,
-  "densidade": "confortavel",
-  "colunas": "auto"
+  "tamanho": "pequeno"
 }
 ```
 
-`colunas` aceita `auto` ou `2`–`6`; `visualizacao` aceita `grade` ou `lista`; `densidade` aceita `confortavel` ou `compacta`. Um parser valida cada campo e usa o padrão por campo, nunca descarta a preferência inteira por um valor inválido. A gravação ocorre somente quando o funcionário altera um controle. Filtros, página, seleção, JWT, refresh e dados de atendimento nunca são gravados.
+`visualizacao` aceita `grade` ou `lista`; `tamanho` aceita `pequeno`, `medio` ou `grande`. Um parser valida cada campo e usa o padrão por campo, nunca descarta a preferência inteira por um valor inválido. A gravação ocorre somente quando o funcionário altera um controle. Filtros, página, seleção, JWT, refresh e dados de atendimento nunca são gravados.
 
-Alternativas descartadas: preferência no servidor (novo contrato e migration sem valor operacional), cookie (envia a preferência em toda requisição) e armazenar o estado completo da tela (confunde preferência visual com dados de negócio).
+Alternativas descartadas: preferência no servidor (novo contrato e migration sem valor operacional), cookie (envia a preferência em toda requisição), armazenar o estado completo da tela (confunde preferência visual com dados de negócio) e manter colunas fixas (não se aplica a retângulos compactos).
 
 ### 4. Agrupamento derivado do código
 
@@ -57,41 +56,47 @@ Com agrupamento ativo, o prefixo é a sequência inicial de letras ASCII do cód
 
 Alternativas descartadas: exigir um campo `setor` no cadastro (migration e edição de vaga fora do recorte) e ordenar apenas como string (coloca `A-10` antes de `A-2`).
 
-### 5. Painel de detalhe como side sheet modal
+### 5. Detalhe sob demanda por hover e foco
 
-O cartão é um `<button>` com `aria-haspopup="dialog"` e nome acessível com código e situação. O painel é um `role="dialog"` com `aria-modal="true"`, fundo sem interação, foco inicial no botão de fechar, ciclo de foco por Tab/Shift+Tab, fechamento por Escape, botão ou clique fora e retorno do foco ao cartão de origem. A seleção é mantida por `id` no componente, não na URL.
+Cada retângulo é um `<button>` com `aria-haspopup="dialog"` e nome acessível completo, que inclui código, situação e, quando ocupada, placa, modelo, entrada e identificador. Ao passar o mouse ou focar, um `role="tooltip"` compartilhado é posicionado próximo ao retângulo e mostra os mesmos dados operacionais do painel. O detalhe fecha ao sair com o mouse, perder o foco, pressionar Escape, rolar ou redimensionar; usa `pointer-events: none` para não interferir no clique e é limitado à viewport. O clique ou toque abre o painel e fecha o detalhe flutuante. No toque não há dependência de hover.
+
+Alternativas descartadas: usar apenas `title` nativo (inacessível a teclado e toque), popover com ações próprias (duplica o painel) e mostrar os dados completos permanentemente no retângulo (contraria o pedido de representações menores).
+
+### 6. Painel de detalhe como side sheet modal
+
+O painel é um `role="dialog"` com `aria-modal="true"`, fundo sem interação, foco inicial no botão de fechar, ciclo de foco por Tab/Shift+Tab, fechamento por Escape, botão ou clique fora e retorno do foco ao retângulo de origem. A seleção é mantida por `id` no componente, não na URL.
 
 Após cada polling, o painel é reconciliado com o item atual: se a vaga continua nos resultados, os dados são atualizados sem fechar; se saiu do filtro, o painel mostra um aviso e mantém apenas o fechamento, sem trocar a seleção. Se o item ficou livre, os dados de ocupação e a ação de atendimento somem.
 
 Alternativas descartadas: navegar para uma rota de detalhe (perde o contexto da grade), modal central (pouco espaço para dados operacionais) e painel não modal sem gestão de foco (difícil para teclado e leitor de tela).
 
-### 6. Check-in com radios nativos dentro da grade
+### 7. Check-in com radios nativos em retângulos compactos
 
-O seletor do check-in vira um `fieldset` com `legend`, uma grade de `label`s e um `input type="radio"` visualmente oculto por opção. Radios nativos dão navegação por setas, estado marcado e associação ao formulário sem JavaScript extra. A grade só recebe vagas de `status=livre`; a página passa a pedir até 100 itens. A seleção fica no modelo do formulário, não no servidor, e o conflito continua sendo tratado pela resposta existente do check-in. Em erro de validação sem vaga, o resumo recebe foco e o `fieldset` recebe `aria-invalid` e `aria-describedby` para a mensagem.
+O seletor do check-in vira um `fieldset` com `legend`, uma sequência de `label`s com retângulos de 58×44 px e um `input type="radio"` visualmente oculto por opção. O retângulo exibe apenas o código; hover e foco mostram um detalhe informando que a vaga está livre e que a escolha não reserva. Radios nativos dão navegação por setas, estado marcado e associação ao formulário sem JavaScript extra. A escolha usa preenchimento e contraste além da cor e é confirmada textualmente no resumo “Vaga escolhida”. A grade só recebe vagas de `status=livre`; a página passa a pedir até 100 itens. A seleção fica no modelo do formulário, não no servidor, e o conflito continua sendo tratado pela resposta existente. Em erro de validação sem vaga, o resumo recebe foco e o `fieldset` recebe `aria-invalid` e `aria-describedby`.
 
 Alternativas descartadas: manter o `select` (não é grade), usar botões sem radio (perde semântica de escolha única e setas) e reservar ao clicar (contraria RF-02).
 
-### 7. Abertura da busca de atendimentos por parâmetros de consulta
+### 8. Abertura da busca de atendimentos por parâmetros de consulta
 
 O painel oferece “Abrir atendimento” somente para vaga ocupada. A ação navega para `/attendances?tipo=identificador&termo=<identificador>`. A tela de atendimentos lê os parâmetros na inicialização, seleciona o tipo, preenche o termo e executa a busca exata existente; não abre documento, vistoria ou fotos. Parâmetros ausentes ou inválidos mantêm o estado normal. A busca usa o descarte de respostas tardias já existente.
 
 Alternativas descartadas: abrir o detalhe automaticamente (leitura sensível sem ação), copiar o identificador (mais passos) e criar uma rota de atendimento por vaga (duplica a busca e a autorização).
 
-### 8. Acessibilidade e anúncio de atualização
+### 9. Acessibilidade e anúncio de atualização
 
-O resumo de livres/ocupadas fica em `aria-live="polite"`, mas os cartões não são anunciados a cada polling. Cada cartão tem nome acessível completo, alvo mínimo de 44 px e situação em texto e ícone, nunca apenas cor. A grade reduz para uma coluna em 320 px, o painel ocupa a largura disponível e as animações respeitam `prefers-reduced-motion`. A leitura por teclado usa Tab entre cartões e Enter/Espaço para abrir.
+O resumo de livres/ocupadas fica em `aria-live="polite"`, mas os retângulos não são anunciados a cada polling. Cada retângulo tem nome acessível completo, alvo mínimo de 44 px e situação por cor, padrão visual, legenda e nome — nunca apenas cor. O detalhe por foco garante que a informação não dependa de hover, e Enter/Espaço abrem o painel. A grade quebra linhas em 320 px, o painel ocupa a largura disponível e as animações respeitam `prefers-reduced-motion`.
 
-Alternativas descartadas: `aria-live` em cada cartão (ruído a cada 30 s) e grid com `tabindex` manual (quebra a ordem natural do documento).
+Alternativas descartadas: `aria-live` em cada retângulo (ruído a cada 30 s), depender de hover para informação essencial e grid com `tabindex` manual (quebra a ordem natural do documento).
 
 ## Prototype
 
 Os protótipos ficam em `prototypes/` e são a referência visual e de interação:
 
-| Arquivo                          | Cobertura                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `prototypes/index.html`          | Índice de revisão dos dois fluxos.                                                                         |
-| `prototypes/consulta-vagas.html` | Grade/lista, resumo, agrupamento, densidade, colunas, cartões, painel, estados de carga/vazio/erro e tema. |
-| `prototypes/check-in-vagas.html` | Grade de radios, vaga escolhida, erro de vaga, conflito e estado sem vagas.                                |
+| Arquivo                          | Cobertura                                                                                     |
+| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `prototypes/index.html`          | Índice de revisão dos dois fluxos.                                                            |
+| `prototypes/consulta-vagas.html` | Grade/lista, resumo, legenda, agrupamento, tamanho, detalhe por hover/foco, painel e estados. |
+| `prototypes/check-in-vagas.html` | Retângulos de vaga livre, vaga escolhida, detalhe por hover/foco, erro, conflito e vazio.     |
 
 Os protótipos usam CSS inline com os tokens de `src/styles.css` porque um documento `file://` não executa o build do Tailwind. A implementação usa Tailwind e os componentes compartilhados já existentes, mantendo os mesmos tokens e a mesma hierarquia. Divergências intencionais: a barra de revisão do protótipo não é implementada; os estados de carga/vazio/erro são acionados por dados e falhas reais, não por botões; a preferência é persistida em `localStorage`, enquanto o protótipo a mantém em memória; o input de arquivo exibe o texto nativo do navegador.
 
@@ -104,7 +109,9 @@ Não há `[unspecified]` que altere comportamento. O protótipo foi revisado por
 - **Preferência local antiga ou inválida** → parser por campo com fallback e versão; não usar `JSON.parse` direto.
 - **Código de vaga livre-forme** → prefixo derivado apenas de letras iniciais; códigos sem prefixo vão para “Outras”, sem alterar o cadastro.
 - **Painel aberto durante polling** → reconciliar por `id` e não fechar automaticamente; testar vaga que sai do filtro.
-- **Grade extensa em 320 px** → uma coluna, painel em largura total e teste de ausência de rolagem horizontal.
+- **Retângulos pequenos demais para toque** → piso de 44 px em todos os tamanhos e teste em 320 px.
+- **Detalhe só por hover** → exibir também por foco de teclado, manter o painel por clique/toque e fechar o flutuante ao sair/Escape.
+- **Grade extensa em 320 px** → quebra em linhas, painel em largura total e teste de ausência de rolagem horizontal.
 - **Testes antigos dependem da tabela** → manter a lista como alternativa e atualizar seletores para roles/nomes estáveis.
 - **Exposição indevida na consulta** → teste de contrato garantindo ausência de documento, vistoria, tarifa, valores e justificativas para os três perfis.
 

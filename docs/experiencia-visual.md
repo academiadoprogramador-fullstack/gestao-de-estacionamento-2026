@@ -88,3 +88,11 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Estados não podem depender apenas de cor.
 - Respeite `prefers-reduced-motion`.
 - Uma revisão manual de teclado, contraste e tecnologia assistiva deve ser registrada antes de declarar conformidade WCAG 2.2 AA.
+
+## 10. Vistorias e documento
+
+- Ao abrir o detalhe do atendimento ou a operação de retirada, as vistorias textuais de entrada e saída aparecem automaticamente para os perfis autorizados.
+- As fotos confirmadas são carregadas como miniaturas no mesmo contexto, sem o passo “Consultar fotos”; a ampliação continua disponível.
+- A vistoria recém-confirmada no check-in permanece visível no cartão de sucesso.
+- O documento completo do titular continua sob ação explícita e auditada; não é carregado junto do detalhe.
+- Falha de uma vistoria ou foto fica isolada no bloco afetado e não apaga os demais dados.

@@ -1,0 +1,844 @@
+<!doctype html>
+<!--
+Source: proposal.md (What Changes), specs/vagas/spec.md
+Covered:
+  - Requirement: Geração assistida por faixa / Scenario: Prévia de faixa válida -> seção "Cadastrar vagas", modo "Em lote", campos, prévia com 20 códigos e contagem.
+  - Requirement: Geração assistida por faixa / Scenario: Faixa sem prefixo -> prévia de códigos numéricos e separador ignorado (demonstrável limpando o prefixo).
+  - Requirement: Geração assistida por faixa / Scenario: Limites e faixa inválida -> mensagem no campo, contagem inválida e ação desabilitada.
+  - Requirement: Geração assistida por faixa / Scenario: Prefixo ou separador inválido -> validação textual do prefixo; seletor restrito de separador.
+  - Requirement: Geração assistida por faixa / Scenario: Acesso de outro perfil -> alternância de perfil da barra de revisão oculta o cadastro e mostra o aviso existente.
+  - Requirement: Criação atômica do lote / Scenario: Lote único é criado -> confirmação com resumo de criadas e atualização da grade.
+  - Requirement: Criação atômica do lote / Scenario: Repetição da confirmação -> botão desabilitado enquanto pendente; simulação de sucesso sem duplicar.
+  - Requirement: Códigos existentes no lote / Scenarios: Conflito bloqueia o lote, Ignorar códigos existentes, Todos os códigos já existem, Conflito exibido sem depender de cor -> alerta, marcação "já existe", checkbox e resumo.
+  - Requirement: Resultado e atualização da consulta / Scenarios: Sucesso do lote, Nenhuma vaga criada, Erro de rede ou resposta incerta, Envio repetido pela interface -> alertas e preservação da faixa/prévia.
+  - Requirement: Acessibilidade do cadastro em lote / Scenarios: Operação por teclado, Prévia anunciada, Tela estreita, Conflito com alternativa textual, Movimento reduzido -> foco visível, aria-live, layout 320 px, texto além da cor.
+Not specified (presentational only):
+  - Reused chrome: cabeçalho, menu lateral, dropdown de conta, alternância de tema, cadastro individual existente e grade de vagas existente.
+  - Barra de revisão do protótipo com perfil, cenário e tema; não faz parte da tela implementada.
+  - Dados sintéticos de vagas e ocupação; nenhum dado real.
+Open questions: none
+-->
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagas — geração em lote — Gestão de Estacionamento</title>
+<meta name="robots" content="noindex">
+<style>
+:root, [data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #f4f7fa; --fundo-alt: #eaf0f6; --superficie: #ffffff; --superficie-2: #f8fafc;
+  --borda: #d6e0ea; --borda-forte: #75879d; --texto: #0f1b2d; --texto-suave: #4c5d72; --texto-fraco: #66788c;
+  --marca: #0b6e99; --marca-forte: #075778; --marca-suave: #e6f4fb; --marca-contraste: #ffffff;
+  --sucesso: #0f6b48; --sucesso-suave: #e7f7ef; --alerta: #855000; --alerta-suave: #fff5e2;
+  --perigo: #a3243b; --perigo-suave: #fdecef; --perigo-contraste: #ffffff; --foco: #075778;
+  --sombra: 0 1px 2px rgba(15,27,45,.06), 0 10px 28px rgba(15,27,45,.06);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #0b1220; --fundo-alt: #0d1626; --superficie: #121c2e; --superficie-2: #172338;
+  --borda: #26364f; --borda-forte: #617a9d; --texto: #e8eef7; --texto-suave: #aab9cc; --texto-fraco: #8da0b7;
+  --marca: #7dd3fc; --marca-forte: #bae6fd; --marca-suave: #0d2a3d; --marca-contraste: #06121f;
+  --sucesso: #86efac; --sucesso-suave: #0c2b1d; --alerta: #fcd34d; --alerta-suave: #2d2208;
+  --perigo: #fda4af; --perigo-suave: #331018; --perigo-contraste: #2a0710; --foco: #7dd3fc;
+  --sombra: 0 1px 2px rgba(0,0,0,.35), 0 12px 34px rgba(0,0,0,.3);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: auto; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+button, input, select { font: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.salto-conteudo { position: fixed; top: -60px; left: 12px; z-index: 100; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 8px; color: var(--texto); }
+.salto-conteudo:focus { top: 12px; }
+.faixa-prototipo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--alerta) 28%, var(--borda)); background: var(--alerta-suave); color: var(--texto); font-size: 12px; }
+.faixa-prototipo strong { font-size: 12px; }
+.faixa-prototipo button { border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie); color: var(--texto); padding: 1px 8px; font-size: 11px; cursor: pointer; }
+.faixa-prototipo button[aria-pressed="true"] { background: var(--marca); border-color: var(--marca); color: var(--marca-contraste); }
+.faixa-prototipo .separador { color: var(--texto-fraco); }
+.cabecalho-app { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--superficie) 94%, transparent); border-bottom: 1px solid var(--borda); backdrop-filter: blur(10px); }
+.cabecalho-linha { max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.marca { display: inline-flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+.marca svg { color: var(--marca); }
+.acoes-app { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.botao-menu { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.botao-conta { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px 4px 6px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.conta-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--marca-suave); color: var(--marca-forte); font-size: 12px; font-weight: 750; }
+.conta-nome { font-size: 13px; }
+.layout-app { display: grid; grid-template-columns: 248px minmax(0,1fr); align-items: start; min-height: calc(100dvh - 57px); }
+.menu-lateral { position: sticky; top: 57px; height: calc(100dvh - 57px); border-right: 1px solid var(--borda); background: var(--superficie); padding: 14px 10px; overflow-y: auto; }
+.menu-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px; }
+.menu-titulo, .menu-grupo-rotulo { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.botao-menu-lateral { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.menu-navegacao { display: grid; gap: 16px; }
+.menu-grupo { display: grid; gap: 2px; }
+.menu-grupo-rotulo { padding: 0 10px 4px; }
+.nav-link { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 8px; color: var(--texto-suave); text-decoration: none; font-size: 14px; }
+.nav-link:hover { background: var(--superficie-2); color: var(--texto); }
+.nav-link[aria-current="page"] { background: var(--marca-suave); color: var(--marca-forte); font-weight: 650; }
+.conteudo-app { min-width: 0; }
+.pagina { max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+.cabecalho-pagina { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.olho { margin: 0 0 4px; font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--marca-forte); }
+h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; letter-spacing: -.025em; }
+h2 { font-size: 1rem; }
+.contexto { margin: 7px 0 0; max-width: 66ch; color: var(--texto-suave); }
+.acoes-pagina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 14px; border-radius: var(--raio-pequeno); border: 1px solid transparent; font-weight: 650; font-size: 14px; text-decoration: none; cursor: pointer; }
+.botao:disabled { cursor: not-allowed; opacity: .58; }
+.botao-primario { background: var(--marca); color: var(--marca-contraste); }
+.botao-secundario { background: var(--superficie); border-color: var(--borda-forte); color: var(--texto); }
+.botao-secundario:hover:not(:disabled) { background: var(--superficie-2); }
+.botao-pequeno { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+.cartao + .cartao { margin-top: 18px; }
+.cartao-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 15px 18px; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.cartao-cabecalho h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.cartao-cabecalho p { margin: 3px 0 0; color: var(--texto-suave); font-size: 13px; }
+.cartao-corpo { padding: 18px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-2); color: var(--texto-suave); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 24%, var(--borda)); color: var(--sucesso); }
+.badge-atencao { background: var(--alerta-suave); border-color: color-mix(in srgb, var(--alerta) 30%, var(--borda)); color: var(--alerta); }
+.badge-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); color: var(--marca-forte); }
+.alerta { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid; border-radius: var(--raio-pequeno); font-size: 13.5px; margin-bottom: 16px; }
+.alerta:focus { outline: 3px solid var(--foco); outline-offset: 2px; }
+.alerta p { margin: 0; }
+.alerta p + p { margin-top: 4px; }
+.alerta-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); }
+.alerta-perigo { background: var(--perigo-suave); border-color: color-mix(in srgb, var(--perigo) 32%, var(--borda)); }
+.alerta-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 30%, var(--borda)); }
+.alerta-icone { flex: none; margin-top: 2px; }
+.modo-cadastro { display: inline-flex; padding: 3px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie-2); }
+.modo-cadastro button { min-height: 34px; padding: 3px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); font-size: 13px; font-weight: 650; cursor: pointer; }
+.modo-cadastro button[aria-pressed="true"] { background: var(--marca); color: var(--marca-contraste); }
+.formulario { display: grid; gap: 16px; }
+.grade-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: start; }
+.campo { display: grid; gap: 5px; }
+.campo label { font-size: 13px; font-weight: 650; }
+.campo input, .campo select { width: 100%; min-height: 42px; padding: 9px 11px; border-radius: var(--raio-pequeno); border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto); }
+.campo input[aria-invalid="true"] { border-color: var(--perigo); }
+.campo .dica { color: var(--texto-suave); font-size: 12px; }
+.erro { margin: 0; color: var(--perigo); font-size: 12.5px; font-weight: 600; }
+.linha-acao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.interruptor { display: inline-flex; align-items: flex-start; gap: 8px; min-height: 42px; padding: 8px 10px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pequeno); background: var(--superficie); font-size: 13px; cursor: pointer; }
+.interruptor input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--marca); }
+.interruptor span { display: grid; gap: 2px; }
+.interruptor small { color: var(--texto-suave); font-size: 12px; }
+.previa { border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie-2); overflow: hidden; }
+.previa-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 11px 14px; border-bottom: 1px solid var(--borda); }
+.previa-cabecalho h3 { margin: 0; font-size: 13.5px; }
+.previa-cabecalho p { margin: 2px 0 0; color: var(--texto-suave); font-size: 12.5px; }
+.previa-corpo { padding: 12px 14px 14px; }
+.chips-codigos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 186px; overflow-y: auto; padding: 2px; }
+.chip-codigo { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 8px; border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--superficie); color: var(--texto); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; }
+.chip-codigo[data-conflito="true"] { border: 2px dashed var(--perigo); background: var(--perigo-suave); color: var(--perigo); }
+.chip-marca { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--perigo); color: var(--perigo-contraste); font-family: inherit; font-size: 10px; font-weight: 800; }
+.previa-vazia { padding: 26px 14px; text-align: center; color: var(--texto-suave); font-size: 13px; }
+.previa-nota { margin: 10px 0 0; color: var(--texto-suave); font-size: 12px; }
+.previa-rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; color: var(--texto-suave); font-size: 12px; }
+.legenda-conflito { display: inline-flex; align-items: center; gap: 5px; }
+.resumo-vagas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; color: var(--texto-suave); font-size: 13.5px; }
+.resumo-vagas strong { color: var(--texto); }
+.legenda-vagas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0; color: var(--texto-suave); font-size: 12px; }
+.legenda-vagas span { display: inline-flex; align-items: center; gap: 5px; }
+.amostra-vaga { width: 18px; height: 14px; border: 1px solid var(--borda-forte); border-radius: 3px; background: var(--superficie); }
+.amostra-vaga.livre { background: var(--sucesso-suave); border-color: var(--sucesso); }
+.amostra-vaga.ocupada { background: repeating-linear-gradient(135deg, var(--alerta-suave) 0 4px, color-mix(in srgb, var(--alerta) 20%, var(--superficie)) 4px 7px); border-color: var(--alerta); }
+.grade-vagas { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.vaga-tile { display: inline-grid; place-items: center; width: 58px; height: 44px; padding: 0 4px; border: 1px solid var(--borda-forte); border-radius: 6px; color: var(--texto); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.vaga-tile.vaga-livre { background: var(--sucesso-suave); border-color: var(--sucesso); }
+.vaga-tile.vaga-ocupada { background: repeating-linear-gradient(135deg, var(--alerta-suave) 0 4px, color-mix(in srgb, var(--alerta) 20%, var(--superficie)) 4px 7px); border-color: var(--alerta); }
+.grupo-vagas + .grupo-vagas { margin-top: 18px; }
+.grupo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.grupo-cabecalho h2 { margin: 0; font-size: 14px; }
+.grupo-cabecalho span { color: var(--texto-suave); font-size: 12px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.girando { animation: girar .9s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (max-width: 980px) {
+  .layout-app { grid-template-columns: 72px minmax(0,1fr); }
+  .menu-lateral { width: 72px; }
+  .menu-titulo, .menu-grupo-rotulo, .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .nav-link { justify-content: center; padding: 10px 0; }
+  .botao-menu-lateral { display: none; }
+}
+@media (max-width: 720px) {
+  .conta-nome { display: none; }
+  .pagina { padding: 22px 14px 60px; }
+}
+@media (max-width: 480px) {
+  .layout-app { grid-template-columns: 1fr; }
+  .menu-lateral { display: none; }
+  .grade-campos { grid-template-columns: 1fr 1fr; }
+  .grade-campos .campo-largo { grid-column: 1 / -1; }
+  .chips-codigos { max-height: 220px; }
+  .linha-acao { align-items: stretch; }
+  .linha-acao .botao { flex: 1 1 140px; }
+}
+@media (max-width: 360px) {
+  .grade-campos { grid-template-columns: 1fr; }
+  .vaga-tile { width: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando { animation: none; }
+}
+</style>
+</head>
+<body>
+<a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
+<div class="faixa-prototipo" role="note">
+  <strong>Protótipo navegável</strong> · dados sintéticos
+  <span class="separador" aria-hidden="true">·</span>
+  <span>Perfil:</span>
+  <button type="button" data-perfil="admin" aria-pressed="true">Administrador</button>
+  <button type="button" data-perfil="caixa" aria-pressed="false">Caixa</button>
+  <span class="separador" aria-hidden="true">·</span>
+  <span>Cenário:</span>
+  <button type="button" data-cenario="previa" aria-pressed="true">Prévia</button>
+  <button type="button" data-cenario="conflito" aria-pressed="false">Conflito</button>
+  <button type="button" data-cenario="sucesso" aria-pressed="false">Sucesso</button>
+  <button type="button" data-cenario="tudo-existe" aria-pressed="false">Tudo existe</button>
+  <button type="button" data-cenario="erro" aria-pressed="false">Erro de rede</button>
+  <span class="separador" aria-hidden="true">·</span>
+  <button type="button" id="alternar-tema" aria-pressed="false">Tema escuro</button>
+</div>
+
+<header class="cabecalho-app">
+  <div class="cabecalho-linha">
+    <a class="marca" href="#" aria-label="Gestão de Estacionamento — início">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+      Gestão de Estacionamento
+    </a>
+    <div class="acoes-app">
+      <button type="button" class="botao-menu" aria-label="Abrir menu de navegação">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <button type="button" class="botao-conta" aria-label="Abrir ações da conta" aria-haspopup="menu" aria-expanded="false">
+        <span class="conta-avatar" aria-hidden="true" id="avatar-perfil">M</span>
+        <span class="conta-nome" id="nome-perfil">Marina Alves</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="layout-app">
+  <aside class="menu-lateral" aria-label="Menu principal">
+    <div class="menu-topo">
+      <span class="menu-titulo">Menu</span>
+      <button type="button" class="botao-menu-lateral" aria-label="Recolher menu lateral">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18l-6-6 6-6M3 12h12"/></svg>
+      </button>
+    </div>
+    <nav class="menu-navegacao" aria-label="Navegação principal">
+      <div class="menu-grupo">
+        <span class="menu-grupo-rotulo">Operação</span>
+        <a class="nav-link" href="#"><span>Área de trabalho</span></a>
+        <a class="nav-link" href="#"><span>Atendimentos</span></a>
+        <a class="nav-link" href="#"><span>Retiradas</span></a>
+      </div>
+      <div class="menu-grupo">
+        <span class="menu-grupo-rotulo">Preparação</span>
+        <a class="nav-link" href="#" aria-current="page"><span>Vagas</span></a>
+        <a class="nav-link" href="#"><span>Tarifas</span></a>
+        <a class="nav-link" href="#"><span>Equipe</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="conteudo-app">
+    <main id="conteudo" class="pagina">
+      <div class="cabecalho-pagina">
+        <div>
+          <p class="olho">Preparação</p>
+          <h1>Vagas</h1>
+          <p class="contexto">Cadastre uma vaga ou gere uma faixa numerada. A disponibilidade é informativa e não reserva vagas.</p>
+        </div>
+        <div class="acoes-pagina">
+          <button type="button" class="botao botao-secundario">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      <div id="alerta-resultado" tabindex="-1"></div>
+
+      <section class="cartao" aria-labelledby="titulo-cadastro" id="cartao-cadastro">
+        <div class="cartao-cabecalho">
+          <div>
+            <h2 id="titulo-cadastro">Cadastrar vagas</h2>
+            <p>Crie uma vaga ou gere várias de uma vez com a mesma regra de código.</p>
+          </div>
+          <span class="badge badge-info">Exclusivo do Administrador</span>
+        </div>
+        <div class="cartao-corpo">
+          <div class="modo-cadastro" role="group" aria-label="Modo de cadastro" style="margin-bottom:16px">
+            <button type="button" data-modo="unica" aria-pressed="false">Uma vaga</button>
+            <button type="button" data-modo="lote" aria-pressed="true">Em lote</button>
+          </div>
+
+          <div id="form-unica" hidden>
+            <form class="formulario" id="formulario-unica" novalidate>
+              <div class="grade-campos">
+                <div class="campo campo-largo">
+                  <label for="codigo-unico">Código</label>
+                  <input id="codigo-unico" type="text" placeholder="A-01" maxlength="32" autocomplete="off">
+                  <p class="dica">De 1 a 32 caracteres. Espaços nas extremidades são removidos.</p>
+                </div>
+              </div>
+              <div class="linha-acao">
+                <button type="submit" class="botao botao-primario">Cadastrar</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="form-lote">
+            <form class="formulario" id="formulario-lote" novalidate>
+              <div class="grade-campos">
+                <div class="campo">
+                  <label for="prefixo">Prefixo / setor</label>
+                  <input id="prefixo" name="prefixo" type="text" value="A" maxlength="12" autocomplete="off" aria-describedby="dica-prefixo">
+                  <p class="dica" id="dica-prefixo">Até 12 letras ou números. Opcional.</p>
+                  <p class="erro" id="erro-prefixo" hidden></p>
+                </div>
+
+                <div class="campo">
+                  <label for="separador">Separador</label>
+                  <select id="separador" name="separador">
+                    <option value="-">Hífen (A-01)</option>
+                    <option value="_">Sublinhado (A_01)</option>
+                    <option value=".">Ponto (A.01)</option>
+                    <option value="/">Barra (A/01)</option>
+                    <option value=" ">Espaço (A 01)</option>
+                    <option value="">Nenhum (A01)</option>
+                  </select>
+                </div>
+
+                <div class="campo">
+                  <label for="numero-inicial">Número inicial</label>
+                  <input id="numero-inicial" name="numeroInicial" type="number" min="1" max="9999" value="1" inputmode="numeric">
+                </div>
+
+                <div class="campo">
+                  <label for="numero-final">Número final</label>
+                  <input id="numero-final" name="numeroFinal" type="number" min="1" max="9999" value="20" inputmode="numeric">
+                </div>
+
+                <div class="campo">
+                  <label for="digitos">Dígitos</label>
+                  <select id="digitos" name="digitos">
+                    <option value="1">1 (1, 2, 3)</option>
+                    <option value="2" selected>2 (01, 02, 03)</option>
+                    <option value="3">3 (001, 002, 003)</option>
+                    <option value="4">4 (0001, 0002)</option>
+                    <option value="5">5 (00001, 00002)</option>
+                    <option value="6">6 (000001, 000002)</option>
+                  </select>
+                </div>
+
+                <div class="campo">
+                  <label for="passo">Passo</label>
+                  <select id="passo" name="passo">
+                    <option value="1" selected>1 (1, 2, 3)</option>
+                    <option value="2">2 (1, 3, 5)</option>
+                    <option value="3">3 (1, 4, 7)</option>
+                    <option value="4">4 (1, 5, 9)</option>
+                    <option value="5">5 (1, 6, 11)</option>
+                    <option value="6">6 (1, 7, 13)</option>
+                    <option value="7">7 (1, 8, 15)</option>
+                    <option value="8">8 (1, 9, 17)</option>
+                    <option value="9">9 (1, 10, 19)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="erro-faixa" class="alerta alerta-perigo" role="alert" hidden style="margin-bottom:0">
+                <svg class="alerta-icone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
+                <p id="texto-erro-faixa"></p>
+              </div>
+
+              <label class="interruptor" for="ignorar-existentes">
+                <input type="checkbox" id="ignorar-existentes" name="ignorarExistentes">
+                <span>
+                  Ignorar códigos já cadastrados
+                  <small>Cria somente as vagas que ainda não existem. Sem esta opção, um código existente bloqueia o lote inteiro.</small>
+                </span>
+              </label>
+
+              <div class="previa" aria-labelledby="titulo-previa">
+                <div class="previa-cabecalho">
+                  <div>
+                    <h3 id="titulo-previa">Prévia do lote</h3>
+                    <p id="previa-resumo">A-01 até A-20</p>
+                  </div>
+                  <span class="badge badge-info" id="previa-contagem" aria-live="polite">20 vagas</span>
+                </div>
+                <div class="previa-corpo">
+                  <div class="chips-codigos" id="lista-previa" aria-label="Códigos que serão gerados"></div>
+                  <div class="previa-vazia" id="previa-vazia" hidden>Preencha uma faixa válida para ver os códigos.</div>
+                  <p class="previa-nota">A prévia é local. Ao gerar, o servidor confirma a unicidade e não reserva as vagas.</p>
+                  <div class="previa-rodape">
+                    <span id="previa-intervalo">Intervalo: 1 a 20</span>
+                    <span class="legenda-conflito" id="legenda-conflito" hidden>
+                      <span class="chip-marca" aria-hidden="true">!</span>
+                      Códigos com ! já existem
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="linha-acao">
+                <button type="submit" class="botao botao-primario" id="botao-gerar">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  <span id="rotulo-gerar">Gerar 20 vagas</span>
+                </button>
+                <button type="button" class="botao botao-secundario" id="botao-limpar">Limpar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <div id="aviso-perfil" hidden></div>
+
+      <section class="cartao" aria-labelledby="titulo-vagas">
+        <div class="cartao-cabecalho">
+          <div>
+            <h2 id="titulo-vagas">Vagas da unidade</h2>
+            <p class="resumo-vagas" aria-live="polite">
+              <strong id="total-vagas">7</strong> vaga(s) nesta página ·
+              <strong id="total-livres">5 livres</strong> ·
+              <span id="total-ocupadas">2 ocupada(s)</span>
+            </p>
+            <p class="legenda-vagas" aria-label="Legenda de situação">
+              <span><span class="amostra-vaga livre" aria-hidden="true"></span>Livre</span>
+              <span><span class="amostra-vaga ocupada" aria-hidden="true"></span>Ocupada</span>
+            </p>
+          </div>
+          <span class="badge badge-info">Página 1 de 1</span>
+        </div>
+        <div class="cartao-corpo">
+          <section class="grupo-vagas" aria-labelledby="grupo-a">
+            <div class="grupo-cabecalho">
+              <h2 id="grupo-a">Setor A</h2>
+              <span id="resumo-a">6 vaga(s) · 1 ocupada(s)</span>
+            </div>
+            <div class="grade-vagas" id="grade-a"></div>
+          </section>
+          <section class="grupo-vagas" aria-labelledby="grupo-b">
+            <div class="grupo-cabecalho">
+              <h2 id="grupo-b">Setor B</h2>
+              <span id="resumo-b">1 vaga(s) · 1 ocupada(s)</span>
+            </div>
+            <div class="grade-vagas" id="grade-b"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// Estado apenas em memória; o protótipo não acessa rede, armazenamento ou backend.
+const estado = {
+  perfil: "admin",
+  modo: "lote",
+  ocupadas: new Set(["A-02", "B-01"]),
+  vagas: ["A-01", "A-02", "A-03", "A-04", "A-07", "B-01", "B-02"],
+  existentesServidor: new Set(["A-01", "A-02", "A-03", "A-04", "A-07", "B-01", "B-02"]),
+  conflitos: new Set(),
+  ignoradas: new Set(),
+  pendente: false,
+  previaLimpa: false,
+  cenario: "previa",
+};
+
+const $ = (id) => document.getElementById(id);
+const colacao = new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" });
+
+function normalizarPrefixo(valor) {
+  return (valor || "").trim().toUpperCase();
+}
+
+function codigoDe(prefixo, separador, numero, digitos) {
+  const numeroFormatado = String(numero).padStart(digitos, "0");
+  if (!prefixo) return numeroFormatado;
+  return prefixo + separador + numeroFormatado;
+}
+
+function lerFaixa() {
+  const prefixo = normalizarPrefixo($("prefixo").value);
+  const separador = $("separador").value;
+  const inicio = Number($("numero-inicial").value);
+  const fim = Number($("numero-final").value);
+  const digitos = Number($("digitos").value);
+  const passo = Number($("passo").value);
+
+  $("prefixo").value = prefixo;
+  $("erro-prefixo").hidden = true;
+  $("prefixo").setAttribute("aria-invalid", "false");
+  $("prefixo").removeAttribute("aria-describedby");
+
+  if (!/^[A-Z0-9]{0,12}$/.test(prefixo)) {
+    const mensagem = "Use até 12 letras ou números, sem espaços ou símbolos.";
+    $("erro-prefixo").textContent = mensagem;
+    $("erro-prefixo").hidden = false;
+    $("prefixo").setAttribute("aria-invalid", "true");
+    $("prefixo").setAttribute("aria-describedby", "dica-prefixo erro-prefixo");
+    return { erro: mensagem, codigos: [] };
+  }
+
+  if (!Number.isInteger(inicio) || !Number.isInteger(fim) || inicio < 1 || fim > 9999) {
+    return { erro: "Informe números entre 1 e 9999.", codigos: [] };
+  }
+
+  if (fim < inicio) {
+    return { erro: "O número final deve ser maior ou igual ao inicial.", codigos: [] };
+  }
+
+  if (!Number.isInteger(passo) || passo < 1 || passo > 9) {
+    return { erro: "O passo deve ficar entre 1 e 9.", codigos: [] };
+  }
+
+  if (!Number.isInteger(digitos) || digitos < 1 || digitos > 6) {
+    return { erro: "O preenchimento deve ficar entre 1 e 6 dígitos.", codigos: [] };
+  }
+
+  const codigos = [];
+  for (let numero = inicio; numero <= fim; numero += passo) {
+    codigos.push(codigoDe(prefixo, separador, numero, digitos));
+    if (codigos.length > 100) {
+      return { erro: "Gere no máximo 100 vagas por lote.", codigos: [] };
+    }
+  }
+
+  return { erro: null, codigos, inicio, fim, passo };
+}
+
+function atualizarPrevia() {
+  const resultado = lerFaixa();
+
+  if (estado.previaLimpa) {
+    estado.previaLimpa = false;
+    estado.conflitos = new Set();
+  }
+
+  if (resultado.erro) {
+    $("erro-faixa").hidden = false;
+    $("texto-erro-faixa").textContent = resultado.erro;
+    $("lista-previa").innerHTML = "";
+    $("previa-vazia").hidden = false;
+    $("previa-contagem").textContent = "Prévia inválida";
+    $("previa-contagem").className = "badge badge-atencao";
+    $("previa-resumo").textContent = "Ajuste os campos para continuar";
+    $("previa-intervalo").textContent = "Nenhuma vaga será gerada";
+    $("legenda-conflito").hidden = true;
+    $("botao-gerar").disabled = true;
+    $("rotulo-gerar").textContent = "Gerar vagas";
+    return;
+  }
+
+  $("erro-faixa").hidden = true;
+  $("botao-gerar").disabled = estado.pendente;
+  $("legenda-conflito").hidden = estado.conflitos.size === 0;
+
+  const codigos = resultado.codigos;
+  $("previa-vazia").hidden = codigos.length > 0;
+  $("lista-previa").innerHTML = codigos
+    .map((codigo) => {
+      const conflito = estado.conflitos.has(codigo);
+      return `<span class="chip-codigo" data-conflito="${conflito}" title="${conflito ? "Código já cadastrado" : "Código novo"}">${codigo}${conflito ? ' <span class="chip-marca" aria-hidden="true">!</span><span class="sr-only">já existe</span>' : ""}</span>`;
+    })
+    .join("");
+
+  const primeiro = codigos[0];
+  const ultimo = codigos[codigos.length - 1];
+  $("previa-contagem").textContent = `${codigos.length} vaga${codigos.length === 1 ? "" : "s"}`;
+  $("previa-contagem").className = estado.conflitos.size > 0 ? "badge badge-atencao" : "badge badge-info";
+  $("previa-resumo").textContent = primeiro === ultimo ? primeiro : `${primeiro} até ${ultimo}`;
+  $("previa-intervalo").textContent = `Intervalo: ${resultado.inicio} a ${resultado.fim} · passo ${resultado.passo}`;
+  $("rotulo-gerar").textContent = `Gerar ${codigos.length} vaga${codigos.length === 1 ? "" : "s"}`;
+}
+
+function renderizarGrade() {
+  const grupos = { A: [], B: [], Outras: [] };
+  [...estado.vagas].sort(colacao.compare).forEach((codigo) => {
+    const letra = /^[A-Z]+/.exec(codigo)?.[0] || "Outras";
+    (grupos[letra] || grupos.Outras).push(codigo);
+  });
+
+  ["A", "B"].forEach((letra) => {
+    const alvo = $(`grade-${letra.toLowerCase()}`);
+    if (!alvo) return;
+    alvo.innerHTML = grupos[letra]
+      .map((codigo) => {
+        const ocupada = estado.ocupadas.has(codigo);
+        return `<span class="vaga-tile ${ocupada ? "vaga-ocupada" : "vaga-livre"}" title="${codigo} — ${ocupada ? "ocupada" : "livre"}">${codigo}</span>`;
+      })
+      .join("");
+    const ocupadas = grupos[letra].filter((codigo) => estado.ocupadas.has(codigo)).length;
+    const resumo = $(`resumo-${letra.toLowerCase()}`);
+    if (resumo) {
+      resumo.textContent = `${grupos[letra].length} vaga(s) · ${ocupadas} ocupada(s)`;
+    }
+  });
+
+  const total = estado.vagas.length;
+  const ocupadas = estado.vagas.filter((codigo) => estado.ocupadas.has(codigo)).length;
+  $("total-vagas").textContent = String(total);
+  $("total-livres").textContent = `${total - ocupadas} livres`;
+  $("total-ocupadas").textContent = `${ocupadas} ocupada(s)`;
+}
+
+function limparAlerta() {
+  $("alerta-resultado").innerHTML = "";
+}
+
+function alerta(tipo, titulo, detalhe, foco) {
+  const icones = {
+    sucesso: '<path d="m5 12 4 4 10-10"/>',
+    perigo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  };
+  const classes = {
+    sucesso: "alerta alerta-sucesso",
+    perigo: "alerta alerta-perigo",
+    info: "alerta alerta-info",
+  };
+  $("alerta-resultado").innerHTML = `
+    <div class="${classes[tipo]}" role="${tipo === "perigo" ? "alert" : "status"}" tabindex="-1">
+      <svg class="alerta-icone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icones[tipo]}</svg>
+      <div><p><strong>${titulo}</strong></p><p>${detalhe}</p></div>
+    </div>`;
+  if (foco) {
+    $("alerta-resultado").querySelector(".alerta").focus();
+  }
+}
+
+function limparConflitos() {
+  estado.conflitos = new Set();
+  estado.ignoradas = new Set();
+  $("legenda-conflito").hidden = true;
+}
+
+function gerar(evento) {
+  evento.preventDefault();
+  if (estado.pendente) return;
+
+  const resultado = lerFaixa();
+  if (resultado.erro) {
+    atualizarPrevia();
+    $("texto-erro-faixa").focus?.();
+    return;
+  }
+
+  limparAlerta();
+  estado.pendente = true;
+  estado.conflitos = new Set();
+  $("botao-gerar").disabled = true;
+  $("botao-limpar").disabled = true;
+  $("rotulo-gerar").textContent = "Gerando…";
+
+  window.setTimeout(() => {
+    const ignorar = $("ignorar-existentes").checked;
+    const conflitos = resultado.codigos.filter((codigo) => estado.existentesServidor.has(codigo));
+
+    if (conflitos.length > 0 && !ignorar) {
+      estado.conflitos = new Set(conflitos);
+      estado.pendente = false;
+      $("botao-gerar").disabled = false;
+      $("botao-limpar").disabled = false;
+      atualizarPrevia();
+      const lista = conflitos.join(", ");
+      alerta(
+        "perigo",
+        `${conflitos.length} código${conflitos.length === 1 ? " já existe" : "s já existem"}: ${lista}.`,
+        "Nenhuma vaga foi criada. Marque “Ignorar códigos já cadastrados” para gerar somente as ausentes.",
+        true,
+      );
+      return;
+    }
+
+    const novas = resultado.codigos.filter((codigo) => !estado.existentesServidor.has(codigo));
+    novas.forEach((codigo) => {
+      if (!estado.vagas.includes(codigo)) estado.vagas.push(codigo);
+    });
+
+    estado.pendente = false;
+    $("botao-gerar").disabled = false;
+    $("botao-limpar").disabled = false;
+    estado.previaLimpa = true;
+    estado.ignoradas = new Set(conflitos);
+    limparConflitos();
+    $("lista-previa").innerHTML = "";
+    $("previa-vazia").hidden = false;
+    $("previa-vazia").textContent = "Prévia limpa após a geração. Ajuste a faixa para uma nova prévia.";
+    $("previa-contagem").textContent = "0 vagas";
+    $("previa-contagem").className = "badge badge-info";
+    $("previa-resumo").textContent = "Ajuste a faixa para continuar";
+    $("previa-intervalo").textContent = "Nenhuma vaga na prévia";
+    $("rotulo-gerar").textContent = "Gerar vagas";
+    renderizarGrade();
+
+    if (novas.length === 0) {
+      alerta(
+        "info",
+        "Nenhuma vaga criada.",
+        `Os ${resultado.codigos.length} códigos já existiam e foram ignorados.`,
+        true,
+      );
+    } else {
+      const ignoradas = conflitos.length;
+      const detalheIgnoradas =
+        ignoradas === 1
+          ? "1 código já existia e foi ignorado."
+          : `${ignoradas} códigos já existiam e foram ignorados.`;
+      alerta(
+        "sucesso",
+        `${novas.length} vaga${novas.length === 1 ? "" : "s"} gerada${novas.length === 1 ? "" : "s"}.`,
+        ignoradas > 0 ? detalheIgnoradas : "A consulta foi atualizada com as novas vagas.",
+        true,
+      );
+    }
+  }, 520);
+}
+
+function limparFormulario() {
+  $("prefixo").value = "A";
+  $("separador").value = "-";
+  $("numero-inicial").value = "1";
+  $("numero-final").value = "20";
+  $("digitos").value = "2";
+  $("passo").value = "1";
+  $("ignorar-existentes").checked = false;
+  estado.previaLimpa = false;
+  limparConflitos();
+  limparAlerta();
+  $("previa-vazia").textContent = "Preencha uma faixa válida para ver os códigos.";
+  atualizarPrevia();
+}
+
+function definirModo(modo) {
+  estado.modo = modo;
+  document.querySelectorAll("[data-modo]").forEach((botao) => {
+    botao.setAttribute("aria-pressed", String(botao.dataset.modo === modo));
+  });
+  $("form-lote").hidden = modo !== "lote";
+  $("form-unica").hidden = modo !== "unica";
+}
+
+function definirPerfil(perfil) {
+  estado.perfil = perfil;
+  document.querySelectorAll("[data-perfil]").forEach((botao) => {
+    botao.setAttribute("aria-pressed", String(botao.dataset.perfil === perfil));
+  });
+
+  const admin = perfil === "admin";
+  $("cartao-cadastro").hidden = !admin;
+  $("aviso-perfil").hidden = admin;
+  $("aviso-perfil").innerHTML = admin
+    ? ""
+    : `<div class="alerta alerta-info"><svg class="alerta-icone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><p>O cadastro de vagas é exclusivo do Administrador.</p></div>`;
+  $("nome-perfil").textContent = admin ? "Marina Alves" : "Rafael Souza";
+  $("avatar-perfil").textContent = admin ? "M" : "R";
+  if (!admin) limparAlerta();
+}
+
+function aplicarCenario(cenario) {
+  estado.cenario = cenario;
+  document.querySelectorAll("[data-cenario]").forEach((botao) => {
+    botao.setAttribute("aria-pressed", String(botao.dataset.cenario === cenario));
+  });
+  if (estado.perfil !== "admin") definirPerfil("admin");
+  definirModo("lote");
+  limparFormulario();
+  estado.existentesServidor = new Set(["A-01", "A-02", "A-03", "A-04", "A-07", "B-01", "B-02"]);
+  $("ignorar-existentes").checked = cenario === "sucesso" || cenario === "tudo-existe";
+
+  if (cenario === "conflito") {
+    $("numero-final").value = "20";
+    atualizarPrevia();
+    gerar(new Event("submit", { cancelable: true }));
+  } else if (cenario === "sucesso") {
+    $("numero-final").value = "20";
+    atualizarPrevia();
+    gerar(new Event("submit", { cancelable: true }));
+  } else if (cenario === "tudo-existe") {
+    $("numero-inicial").value = "1";
+    $("numero-final").value = "7";
+    estado.existentesServidor = new Set(["A-01", "A-02", "A-03", "A-04", "A-05", "A-06", "A-07"]);
+    atualizarPrevia();
+    gerar(new Event("submit", { cancelable: true }));
+  } else if (cenario === "erro") {
+    $("numero-final").value = "20";
+    atualizarPrevia();
+    alerta(
+      "perigo",
+      "Não foi possível gerar as vagas.",
+      "A faixa foi mantida. Verifique a conexão e tente novamente; nenhuma vaga foi confirmada.",
+      true,
+    );
+  }
+}
+
+document.querySelectorAll("[data-modo]").forEach((botao) => {
+  botao.addEventListener("click", () => definirModo(botao.dataset.modo));
+});
+
+document.querySelectorAll("[data-perfil]").forEach((botao) => {
+  botao.addEventListener("click", () => definirPerfil(botao.dataset.perfil));
+});
+
+document.querySelectorAll("[data-cenario]").forEach((botao) => {
+  botao.addEventListener("click", () => aplicarCenario(botao.dataset.cenario));
+});
+
+["prefixo", "separador", "numero-inicial", "numero-final", "digitos", "passo"].forEach((id) => {
+  $(id).addEventListener("input", atualizarPrevia);
+  $(id).addEventListener("change", atualizarPrevia);
+});
+
+$("ignorar-existentes").addEventListener("change", () => {
+  if ($("ignorar-existentes").checked) limparConflitos();
+  atualizarPrevia();
+});
+
+$("formulario-lote").addEventListener("submit", gerar);
+$("botao-limpar").addEventListener("click", limparFormulario);
+
+$("formulario-unica").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const codigo = $("codigo-unico").value.trim().toUpperCase();
+  if (!codigo) {
+    alerta("perigo", "Informe o código da vaga.", "O cadastro individual continua exigindo um código válido.", true);
+    return;
+  }
+  if (estado.vagas.includes(codigo)) {
+    alerta("perigo", "Já existe uma vaga com o código informado.", "Nenhuma vaga foi criada.", true);
+    return;
+  }
+  estado.vagas.push(codigo);
+  renderizarGrade();
+  $("codigo-unico").value = "";
+  alerta("sucesso", `Vaga ${codigo} cadastrada.`, "A consulta foi atualizada.", true);
+});
+
+$("alternar-tema").addEventListener("click", () => {
+  const escuro = document.documentElement.dataset.tema !== "escuro";
+  document.documentElement.dataset.tema = escuro ? "escuro" : "claro";
+  $("alternar-tema").setAttribute("aria-pressed", String(escuro));
+  $("alternar-tema").textContent = escuro ? "Tema claro" : "Tema escuro";
+});
+
+renderizarGrade();
+atualizarPrevia();
+</script>
+</body>
+</html>

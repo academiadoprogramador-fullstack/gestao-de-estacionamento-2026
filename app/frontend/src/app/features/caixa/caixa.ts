@@ -19,6 +19,10 @@ import {
 } from '@lucide/angular';
 import { codigoDoErro, mensagemDoErro } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 import { formatarDataHora, formatarValor } from '../../shared/formato';
 import { CoordenadorComandoService } from '../check-in/coordenador-comando';
 import { RetiradasApiService } from '../retiradas/retiradas.service';
@@ -42,6 +46,10 @@ interface ConteudoComando {
   selector: 'app-caixa',
   imports: [
     RouterLink,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCircleAlert,
     LucideCircleCheck,
     LucideLoaderCircle,
@@ -275,7 +283,7 @@ export class Caixa implements OnInit, OnDestroy {
         tipo: 'desconto',
         dados: { valor, justificativa, revisaoEsperada: pedido.revisaoRazao },
       },
-      'Desconto registrado. O lançamento é append-only e o saldo foi recalculado.',
+      'Desconto registrado. O saldo e o histórico foram recalculados.',
     );
   }
 
@@ -483,18 +491,18 @@ export class Caixa implements OnInit, OnDestroy {
 
   classeVigencia(vigencia: AutorizacaoResumo['vigencia']): string {
     if (vigencia === 'vigente' || vigencia === 'consumida') {
-      return 'bg-emerald-500/10 text-emerald-300';
+      return 'badge badge-sucesso';
     }
 
     if (vigencia === 'nao_concedida') {
-      return 'bg-slate-800 text-slate-400';
+      return 'badge';
     }
 
     if (vigencia === 'obsoleta') {
-      return 'bg-amber-500/10 text-amber-300';
+      return 'badge badge-atencao';
     }
 
-    return 'bg-rose-500/10 text-rose-300';
+    return 'badge badge-perigo';
   }
 
   rotuloTipoLancamento(tipo: LancamentoResumo['tipo']): string {

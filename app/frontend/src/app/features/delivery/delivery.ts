@@ -16,13 +16,16 @@ import {
   LucideCheck,
   LucideCircleCheck,
   LucideCircleX,
-  LucideClipboardCheck,
+  LucideCircleAlert,
   LucideEye,
   LucideLoaderCircle,
   LucideRotateCcw,
 } from '@lucide/angular';
 import { codigoDoErro, mensagemDoErro } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
 import { formatarDataHora, formatarValor } from '../../shared/formato';
 import { FotosVistoria } from '../../shared/fotos-vistoria/fotos-vistoria';
 import { CoordenadorComandoService } from '../check-in/coordenador-comando';
@@ -48,10 +51,13 @@ type ConteudoComando =
   imports: [
     RouterLink,
     FotosVistoria,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
     LucideCheck,
+    LucideCircleAlert,
     LucideCircleCheck,
     LucideCircleX,
-    LucideClipboardCheck,
     LucideEye,
     LucideLoaderCircle,
     LucideRotateCcw,

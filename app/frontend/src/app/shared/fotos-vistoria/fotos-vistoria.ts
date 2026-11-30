@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  LucideCamera,
   LucideEye,
   LucideImage,
   LucideRefreshCw,
@@ -21,6 +20,9 @@ import {
 import { urlApi } from '../../../environments/environment';
 import { mensagemDoErro } from '../../core/http/erro-api';
 import { CoordenadorComandoService } from '../../features/check-in/coordenador-comando';
+import { AjudaContextual } from '../ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../alerta/alerta';
+import { EstadoVazio } from '../estado-vazio/estado-vazio';
 import { formatarDataHora } from '../formato';
 import { FotoVistoriaResumo, ListaFotosVistoria, OrcamentoFotos } from './fotos-vistoria.tipos';
 
@@ -39,7 +41,9 @@ type ConteudoUpload = {
 @Component({
   selector: 'app-fotos-vistoria',
   imports: [
-    LucideCamera,
+    AjudaContextual,
+    Alerta,
+    EstadoVazio,
     LucideEye,
     LucideImage,
     LucideRefreshCw,

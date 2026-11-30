@@ -5,7 +5,6 @@ import { takeUntil } from 'rxjs/operators';
 import { Subject, firstValueFrom } from 'rxjs';
 import {
   LucideCopy,
-  LucideEye,
   LucideFileText,
   LucideLoaderCircle,
   LucideSearch,
@@ -79,8 +78,7 @@ type TipoLeitura = 'documento' | 'vistoria' | 'vistoria-saida';
     CabecalhoPagina,
     EstadoVazio,
     LucideCopy,
-    LucideEye,
-    LucideFileText,
+      LucideFileText,
     LucideLoaderCircle,
     LucideSearch,
     LucideX,
@@ -120,9 +118,10 @@ export class Atendimentos implements OnInit {
   readonly carregandoDetalhe = signal(false);
   readonly erroDetalhe = signal<string | null>(null);
 
-  readonly leitura = signal<{ tipo: TipoLeitura; conteudo: string } | null>(null);
+  readonly leituras = signal<Partial<Record<TipoLeitura, string>>>({});
   readonly lendo = signal<TipoLeitura | null>(null);
-  readonly erroLeitura = signal<string | null>(null);
+  readonly errosLeitura = signal<Partial<Record<TipoLeitura, string>>>({});
+  readonly carregarVistoriasAutomaticamente = signal(true);
   readonly mensagemCopia = signal<string | null>(null);
 
   private contexto = 0;
@@ -139,7 +138,7 @@ export class Atendimentos implements OnInit {
         this.selecionado.set(null);
         this.detalhe.set(null);
         this.historico.set([]);
-        this.leitura.set(null);
+        this.leituras.set({});
       }
     });
 
@@ -149,7 +148,7 @@ export class Atendimentos implements OnInit {
       this.abertos.set([]);
       this.detalhe.set(null);
       this.historico.set([]);
-      this.leitura.set(null);
+      this.leituras.set({});
     });
   }
 
@@ -318,9 +317,9 @@ export class Atendimentos implements OnInit {
     this.selecionado.set(id);
     this.detalhe.set(null);
     this.historico.set([]);
-    this.leitura.set(null);
+    this.leituras.set({});
+    this.errosLeitura.set({});
     this.erroDetalhe.set(null);
-    this.erroLeitura.set(null);
     this.mensagemCopia.set(null);
     this.carregandoDetalhe.set(true);
 
@@ -346,6 +345,14 @@ export class Atendimentos implements OnInit {
 
       this.detalhe.set(detalhe);
       this.historico.set(historico.items);
+      if (this.carregarVistoriasAutomaticamente()) {
+        await Promise.all([
+          this.buscarLeitura('vistoria', token, sinal),
+          detalhe.vistoriaSaidaRegistrada
+            ? this.buscarLeitura('vistoria-saida', token, sinal)
+            : Promise.resolve(),
+        ]);
+      }
     } catch (erro) {
       if (token === this.contexto) {
         this.erroDetalhe.set(mensagemDoErro(erro, 'Não foi possível carregar o atendimento.'));
@@ -375,9 +382,24 @@ export class Atendimentos implements OnInit {
     const token = this.iniciarContexto();
     const sinal = this.sinalAtual!;
     this.lendo.set(tipo);
-    this.erroLeitura.set(null);
-    this.leitura.set(null);
+    this.errosLeitura.update((atuais) => {
+      const proximos = { ...atuais };
+      delete proximos[tipo];
+      return proximos;
+    });
     this.mensagemCopia.set(null);
+
+    await this.buscarLeitura(tipo, token, sinal);
+    if (token === this.contexto) {
+      this.lendo.set(null);
+    }
+  }
+
+  private async buscarLeitura(tipo: TipoLeitura, token: number, sinal: Subject<void>): Promise<void> {
+    const id = this.selecionado();
+    if (!id) {
+      return;
+    }
 
     const caminho =
       tipo === 'documento'
@@ -395,14 +417,13 @@ export class Atendimentos implements OnInit {
         return;
       }
 
-      this.leitura.set({ tipo, conteudo: resposta.conteudo });
+      this.leituras.update((atuais) => ({ ...atuais, [tipo]: resposta.conteudo }));
     } catch (erro) {
       if (token === this.contexto) {
-        this.erroLeitura.set(mensagemDoErro(erro, 'Não foi possível ler o conteúdo solicitado.'));
-      }
-    } finally {
-      if (token === this.contexto) {
-        this.lendo.set(null);
+        this.errosLeitura.update((atuais) => ({
+          ...atuais,
+          [tipo]: mensagemDoErro(erro, 'Não foi possível ler o conteúdo solicitado.'),
+        }));
       }
     }
   }
@@ -455,8 +476,8 @@ export class Atendimentos implements OnInit {
     this.selecionado.set(null);
     this.detalhe.set(null);
     this.historico.set([]);
-    this.leitura.set(null);
+    this.leituras.set({});
+    this.errosLeitura.set({});
     this.erroDetalhe.set(null);
-    this.erroLeitura.set(null);
   }
 }

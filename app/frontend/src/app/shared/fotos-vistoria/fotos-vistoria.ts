@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
+  OnInit,
   computed,
   effect,
   inject,
@@ -52,7 +53,7 @@ type ConteudoUpload = {
   ],
   templateUrl: './fotos-vistoria.html',
 })
-export class FotosVistoria {
+export class FotosVistoria implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly destruicao = inject(DestroyRef);
   readonly coordenador = inject(CoordenadorComandoService);
@@ -66,6 +67,7 @@ export class FotosVistoria {
   readonly janelaInicial = input<'aberta' | 'encerrada'>('encerrada');
   readonly orcamentoInicial = input<OrcamentoFotos | null>(null);
   readonly titulo = input('Fotos da vistoria');
+  readonly carregarAutomaticamente = input(true);
   readonly quantidadeAtualizada = output<number>();
 
   readonly itens = signal<readonly FotoVistoriaResumo[]>([]);
@@ -74,6 +76,9 @@ export class FotosVistoria {
   readonly orcamento = signal<OrcamentoFotos | null>(null);
   readonly carregado = signal(false);
   readonly carregando = signal(false);
+  readonly carregandoConteudos = signal(false);
+  readonly urlsFoto = signal<ReadonlyMap<string, string>>(new Map());
+  readonly errosFoto = signal<ReadonlyMap<string, string>>(new Map());
   readonly erro = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
 
@@ -98,6 +103,12 @@ export class FotosVistoria {
 
   private ativo = true;
 
+  ngOnInit(): void {
+    if (this.carregarAutomaticamente()) {
+      void this.consultar();
+    }
+  }
+
   constructor() {
     effect(() => {
       this.quantidade.set(this.quantidadeInicial());
@@ -107,7 +118,8 @@ export class FotosVistoria {
 
     this.destruicao.onDestroy(() => {
       this.ativo = false;
-      this.revogarUrl();
+      this.revogarUrlModal();
+      this.revogarUrls();
     });
   }
 
@@ -131,6 +143,9 @@ export class FotosVistoria {
       }
 
       this.aplicarLista(lista);
+      if (this.carregarAutomaticamente()) {
+        await this.carregarConteudos();
+      }
     } catch (erro) {
       if (this.ativo) {
         this.erro.set(mensagemDoErro(erro, 'Não foi possível consultar as fotos da vistoria.'));
@@ -238,9 +253,16 @@ export class FotosVistoria {
       return;
     }
 
+    const emCache = this.urlsFoto().get(foto.fotoId);
+    if (emCache) {
+      this.urlFoto.set(emCache);
+      this.fotoAberta.set(foto);
+      return;
+    }
+
     this.lendo.set(true);
     this.erroLeitura.set(null);
-    this.revogarUrl();
+    this.revogarUrlModal();
 
     try {
       const blob = await firstValueFrom(
@@ -273,12 +295,20 @@ export class FotosVistoria {
 
   fecharFoto(): void {
     this.fotoAberta.set(null);
-    this.revogarUrl();
+    this.revogarUrlModal();
   }
 
   fechar(): void {
     this.fotoAberta.set(null);
-    this.revogarUrl();
+    this.revogarUrlModal();
+  }
+
+  urlDaFoto(foto: FotoVistoriaResumo): string | null {
+    return this.urlsFoto().get(foto.fotoId) ?? null;
+  }
+
+  erroDaFoto(foto: FotoVistoriaResumo): string | null {
+    return this.errosFoto().get(foto.fotoId) ?? null;
   }
 
   formatarBytes(bytes: number): string {
@@ -318,11 +348,76 @@ export class FotosVistoria {
     this.quantidadeAtualizada.emit(lista.quantidade);
   }
 
-  private revogarUrl(): void {
-    const url = this.urlFoto();
-    if (url) {
-      URL.revokeObjectURL(url);
-      this.urlFoto.set(null);
+  private async carregarConteudos(): Promise<void> {
+    if (this.carregandoConteudos()) {
+      return;
     }
+
+    this.carregandoConteudos.set(true);
+    try {
+      for (const foto of this.itens()) {
+        if (!this.ativo) {
+          return;
+        }
+        if (this.urlsFoto().has(foto.fotoId)) {
+          continue;
+        }
+        await this.carregarConteudoFoto(foto);
+      }
+    } finally {
+      this.carregandoConteudos.set(false);
+    }
+  }
+
+  private async carregarConteudoFoto(foto: FotoVistoriaResumo): Promise<void> {
+    try {
+      const blob = await firstValueFrom(
+        this.http.get(
+          urlApi(
+            `/api/v1/attendances/${this.atendimentoId()}/inspections/${this.tipo()}/photos/${foto.fotoId}/content`,
+          ),
+          { responseType: 'blob' },
+        ),
+      );
+
+      if (!this.ativo) {
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      this.urlsFoto.update((atuais) => new Map(atuais).set(foto.fotoId, url));
+      this.errosFoto.update((atuais) => {
+        const proximos = new Map(atuais);
+        proximos.delete(foto.fotoId);
+        return proximos;
+      });
+    } catch (erro) {
+      if (this.ativo) {
+        this.errosFoto.update((atuais) =>
+          new Map(atuais).set(
+            foto.fotoId,
+            mensagemDoErro(erro, 'Não foi possível carregar esta foto. A vistoria textual continua disponível.'),
+          ),
+        );
+      }
+    }
+  }
+
+  private revogarUrlModal(): void {
+    const url = this.urlFoto();
+    if (!url) {
+      return;
+    }
+
+    const emCache = Array.from(this.urlsFoto().values()).includes(url);
+    if (!emCache) {
+      URL.revokeObjectURL(url);
+    }
+    this.urlFoto.set(null);
+  }
+
+  private revogarUrls(): void {
+    this.urlsFoto().forEach((url) => URL.revokeObjectURL(url));
+    this.urlsFoto.set(new Map());
   }
 }

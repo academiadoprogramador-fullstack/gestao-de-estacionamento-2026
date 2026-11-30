@@ -14,11 +14,14 @@
       </div>
       <p role="status">
         {{ quantidade() }} de 5 fotos · janela {{ janela() === 'aberta' ? 'aberta' : 'encerrada' }}
+        @if (carregandoConteudos()) {
+          · carregando miniaturas…
+        }
       </p>
     </div>
     <button type="button" (click)="consultar()" [disabled]="carregando()" class="botao botao-secundario">
       <svg lucideRefreshCw class="h-4 w-4" [class.girando]="carregando()" aria-hidden="true"></svg>
-      {{ carregando() ? 'Consultando…' : 'Consultar fotos' }}
+      {{ carregando() ? 'Atualizando…' : 'Atualizar fotos' }}
     </button>
   </div>
 
@@ -48,8 +51,8 @@
 
     @if (!carregado() && !carregando()) {
       <app-estado-vazio
-        titulo="Fotos ainda não consultadas"
-        descricao="Use “Consultar fotos” para ver a quantidade e os metadados disponíveis."
+        titulo="Fotos ainda não carregadas"
+        descricao="A galeria é carregada junto do atendimento."
       />
     }
 
@@ -64,9 +67,21 @@
       <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Fotos confirmadas da vistoria">
         @for (foto of itens(); track foto.fotoId; let indice = $index) {
           <li class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
-            <div class="flex h-28 items-center justify-center rounded-md bg-[var(--fundo-alt)]" aria-hidden="true">
-              <svg lucideImage class="h-8 w-8 text-[var(--texto-fraco)]"></svg>
-            </div>
+            @if (urlDaFoto(foto); as url) {
+              <img
+                [src]="url"
+                [alt]="'Foto ' + (indice + 1) + ' da vistoria'"
+                class="h-28 w-full rounded-md object-cover"
+              />
+            } @else if (erroDaFoto(foto); as erroFoto) {
+              <div class="flex h-28 items-center justify-center rounded-md bg-[var(--perigo-suave)] p-2 text-center text-xs text-[var(--perigo)]">
+                {{ erroFoto }}
+              </div>
+            } @else {
+              <div class="flex h-28 items-center justify-center rounded-md bg-[var(--fundo-alt)]" aria-hidden="true">
+                <svg lucideImage class="h-8 w-8 text-[var(--texto-fraco)]"></svg>
+              </div>
+            }
             <p class="mt-2 m-0 text-sm font-semibold">Foto {{ indice + 1 }}</p>
             <p class="m-0 text-xs text-[var(--texto-suave)]">
               {{ foto.largura }}×{{ foto.altura }} · {{ formatarBytes(foto.tamanhoBytes) }}

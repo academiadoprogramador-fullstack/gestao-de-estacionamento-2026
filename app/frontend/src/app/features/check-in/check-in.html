@@ -43,6 +43,12 @@
           <p class="mt-2 text-sm text-[var(--texto-suave)]" role="status">{{ mensagem }}</p>
         }
 
+        <section class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3" aria-labelledby="titulo-vistoria-sucesso">
+          <h3 id="titulo-vistoria-sucesso" class="m-0 text-sm font-semibold">Vistoria de entrada</h3>
+          <p class="mt-1 whitespace-pre-wrap text-sm select-all">{{ vistoriaConfirmada() }}</p>
+          <p class="mt-1 text-xs text-[var(--texto-fraco)]">Texto confirmado na entrada e preservado no atendimento.</p>
+        </section>
+
         <section class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3" aria-labelledby="titulo-fotos-sucesso">
           <h3 id="titulo-fotos-sucesso" class="m-0 text-sm font-semibold">Fotos da vistoria de entrada</h3>
           <p class="mt-1 text-xs text-[var(--texto-suave)]">

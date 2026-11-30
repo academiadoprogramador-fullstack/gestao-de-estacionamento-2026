@@ -31,22 +31,24 @@
       }
       <app-alternador-tema />
       @if (sessao.autenticado()) {
-        <span class="usuario">{{ sessao.estado()?.funcionario?.nome }}</span>
-        <button
-          type="button"
-          (click)="sair()"
-          [disabled]="comando.bloqueado()"
-          [attr.aria-describedby]="comando.bloqueado() ? 'comando-pendente-logout' : null"
-          class="botao botao-secundario botao-pequeno"
-        >
-          <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
-          Sair
-        </button>
-        @if (comando.bloqueado()) {
-          <span id="comando-pendente-logout" class="sr-only">
-            A saída está bloqueada enquanto existe uma tentativa de comando pendente ou incerta.
-          </span>
-        }
+        <div class="acoes-usuario">
+          <span class="usuario">{{ sessao.estado()?.funcionario?.nome }}</span>
+          <button
+            type="button"
+            (click)="sair()"
+            [disabled]="comando.bloqueado()"
+            [attr.aria-describedby]="comando.bloqueado() ? 'comando-pendente-logout' : null"
+            class="botao botao-secundario botao-pequeno"
+          >
+            <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
+            Sair
+          </button>
+          @if (comando.bloqueado()) {
+            <span id="comando-pendente-logout" class="sr-only">
+              A saída está bloqueada enquanto existe uma tentativa de comando pendente ou incerta.
+            </span>
+          }
+        </div>
       }
     </div>
   </div>

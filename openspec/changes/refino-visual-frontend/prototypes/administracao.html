@@ -143,7 +143,22 @@ button, input, select, textarea { font: inherit; }
 .nav-link:hover { background: var(--superficie-2); color: var(--texto); }
 .nav-link[aria-current="page"] { background: var(--marca-suave); color: var(--marca-forte); font-weight: 650; }
 .acoes-app { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.acoes-usuario-proto { display: flex; align-items: center; gap: 8px; padding-left: 10px; border-left: 1px solid var(--borda-forte); }
+.menu-conta-area-proto { position: relative; }
+.botao-conta-proto { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 8px 4px 6px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.botao-conta-proto:hover { border-color: var(--marca); background: var(--marca-suave); }
+.conta-avatar-proto { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--marca-suave); color: var(--marca-forte); font-size: 12px; font-weight: 750; }
+.conta-nome-proto { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.menu-conta-proto { position: absolute; top: calc(100% + 8px); right: 0; z-index: 70; width: 280px; padding: 8px; background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: var(--raio); box-shadow: 0 18px 50px rgba(0,0,0,.28); }
+.menu-conta-identidade-proto { display: grid; gap: 3px; padding: 8px 10px 10px; border-bottom: 1px solid var(--borda); }
+.menu-conta-identidade-proto strong { font-size: 14px; }
+.menu-conta-identidade-proto span { color: var(--texto-suave); font-size: 12px; }
+.menu-conta-secao-proto { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--borda); }
+.menu-conta-secao-proto:last-child { padding-bottom: 0; border-bottom: 0; }
+.menu-conta-rotulo-proto { padding: 0 10px 4px; font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.menu-conta-item-proto { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 14px; text-align: left; cursor: pointer; }
+.menu-conta-item-proto:hover { background: var(--superficie-2); }
+.menu-conta-item-perigo-proto { color: var(--perigo); }
+@media (max-width: 720px) { .conta-nome-proto { display: none; } .botao-conta-proto { padding: 4px 6px; } .menu-conta-proto { width: min(280px, calc(100vw - 24px)); } }
 .usuario { font-size: 13px; color: var(--texto-suave); white-space: nowrap; }
 .botao-tema {
   display: inline-flex; align-items: center; gap: 7px; min-height: 36px;
@@ -312,14 +327,29 @@ tbody tr:hover { background: var(--superficie-2); }
     <a class="marca" href="area-de-trabalho.html"><svg class="h-6 w-6" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l-1-5 2-5h10l2 5-1 5M7 17v2m10-2v2M8 12h.01M16 12h.01"/></svg> Gestão de Estacionamento</a>
     <div class="acoes-app">
       <button type="button" class="botao-menu-proto" id="alternar-menu" aria-label="Abrir menu de navegação" aria-controls="menu-lateral-proto" aria-expanded="false"><svg class="h-5 w-5" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-      <button type="button" class="botao-tema" id="alternar-tema" aria-label="Mudar para tema escuro" aria-pressed="false">
-        <span class="tema-claro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
-        <span class="tema-escuro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-        <span>Tema</span>
-      </button>
-      <div class="acoes-usuario-proto">
-        <span class="usuario">Marina Alves · Administradora</span>
-        <button type="button" class="botao-secundario botao-pequeno"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg> Sair</button>
+      <div class="menu-conta-area-proto">
+        <button type="button" class="botao-conta-proto" id="botao-conta" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-conta-proto" aria-label="Abrir ações da conta">
+          <span class="conta-avatar-proto" aria-hidden="true">M</span>
+          <span class="conta-nome-proto">Marina Alves</span>
+          <svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="menu-conta-proto" id="menu-conta-proto" role="menu" aria-labelledby="botao-conta" hidden>
+          <div class="menu-conta-identidade-proto">
+            <strong>Marina Alves</strong>
+            <span>marina.alves@exemplo.invalid</span>
+            <span class="badge badge-info">Administrador · Caixa</span>
+          </div>
+          <div class="menu-conta-secao-proto" role="group" aria-label="Aparência">
+            <span class="menu-conta-rotulo-proto">Aparência</span>
+            <button type="button" class="menu-conta-item-proto" id="alternar-tema" role="menuitem">
+              <span>Tema</span><span class="badge" id="tema-atual">Claro</span>
+            </button>
+          </div>
+          <div class="menu-conta-secao-proto" role="group" aria-label="Sessão">
+            <span class="menu-conta-rotulo-proto">Sessão</span>
+            <button type="button" class="menu-conta-item-proto menu-conta-item-perigo-proto" role="menuitem"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg> Sair</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -508,10 +538,34 @@ tbody tr:hover { background: var(--superficie-2); }
 </script>
 <script>
 (function () {
+  var area = document.querySelector(".menu-conta-area-proto");
+  var botaoConta = document.getElementById("botao-conta");
+  var menuConta = document.getElementById("menu-conta-proto");
+  function fecharConta() {
+    menuConta.hidden = true;
+    botaoConta.setAttribute("aria-expanded", "false");
+  }
+  botaoConta.addEventListener("click", function () {
+    var abrir = menuConta.hidden;
+    menuConta.hidden = !abrir;
+    botaoConta.setAttribute("aria-expanded", String(abrir));
+  });
+  document.addEventListener("click", function (evento) {
+    if (!area.contains(evento.target)) fecharConta();
+  });
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && !menuConta.hidden) { fecharConta(); botaoConta.focus(); }
+  });
+})();
+</script>
+<script>
+(function () {
   var raiz = document.documentElement;
   var botao = document.getElementById("alternar-tema");
   function atualizar() {
     var escuro = raiz.dataset.tema === "escuro";
+    var atual = document.getElementById("tema-atual");
+    if (atual) atual.textContent = escuro ? "Escuro" : "Claro";
     if (botao) {
       botao.setAttribute("aria-pressed", String(escuro));
       botao.setAttribute("aria-label", escuro ? "Mudar para tema claro" : "Mudar para tema escuro");

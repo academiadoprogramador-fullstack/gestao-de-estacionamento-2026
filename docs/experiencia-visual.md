@@ -32,7 +32,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - O script inline em `src/index.html` aplica o tema antes da primeira pintura.
 - `TemaService` lê a preferência salva, depois a preferência do sistema; a alternância manual grava somente `estacionamento.tema`.
 - O alternador fica na navbar do shell, visível também na tela de login, e é um botão com nome acessível (`Mudar para tema claro/escuro`) e `aria-pressed`.
-- Tema e sessão ficam em grupos visuais separados: usuário e logout aparecem após um divisor, sem competir com a preferência visual.
+- Tema e sessão ficam em grupos visuais separados dentro de um dropdown de conta, aberto pelo botão com avatar/nome.
 - Os dois temas devem manter contraste mínimo de 4,5:1 para texto e 3:1 para componentes/estados. A medição atual está registrada em `docs/fases/refino-visual-frontend.md`.
 
 ## 4. Componentes e classes
@@ -46,7 +46,14 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Dados: `.tabela-rolagem`, `.mono`, `.lista-itens`.
 - Componentes Angular compartilhados: `app-cabecalho-pagina`, `app-alerta`, `app-ajuda-contextual`, `app-estado-vazio`, `app-alternador-tema`.
 
-## 5. Navegação
+## 5. Ações da conta
+
+- O topo tem um único botão de conta, com avatar, nome e indicador de abertura.
+- O dropdown mostra a identificação do funcionário e separa **Aparência** (tema) de **Sessão** (sair).
+- O menu fecha com Escape, clique fora ou após sair; o foco retorna ao botão da conta ao fechar por Escape.
+- No login, sem sessão, permanece apenas o alternador de tema na navbar.
+
+## 6. Navegação
 
 - A navegação autenticada fica em uma sidebar abaixo do cabeçalho.
 - No desktop, alterna entre 248 px com rótulos e 72 px somente com ícones; os rótulos continuam disponíveis para tecnologias assistivas.
@@ -55,7 +62,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - O estado recolhido/aberto fica apenas em memória e não é persistido.
 - As margens horizontais do cabeçalho acompanham a coluna do conteúdo principal nos estados expandido e recolhido.
 
-## 6. Tooltip contextual
+## 7. Tooltip contextual
 
 - `app-ajuda-contextual` usa `?` para explicação e `!` para atenção/limitação.
 - O ícone é inline ao lado de título, campo ou ação; não cria seção de tutorial.
@@ -64,7 +71,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Usa `role="tooltip"`, `aria-expanded`, `aria-controls` e `aria-describedby`.
 - O conteúdo deve ser curto (idealmente até cinco itens). Erros e bloqueios nunca ficam somente no tooltip.
 
-## 7. Linguagem
+## 8. Linguagem
 
 - Prefira verbos de operação: registrar, conferir, consultar, acertar, confirmar.
 - Mensagens seguem fato → impacto → próxima ação.
@@ -72,7 +79,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Use “atendimento”, “vistoria”, “pedido”, “entrega”, “saldo”, “diária”, “vaga” e “identificador”.
 - Não repita a mesma regra no cabeçalho, em uma dica e no rodapé.
 
-## 8. Acessibilidade
+## 9. Acessibilidade
 
 - Mantenha landmarks, um `h1` por tela e rótulos associados aos campos.
 - Bordas de controles usam `--borda-forte` para atingir 3:1; textos auxiliares usam `--texto-suave` ou `--texto-fraco`, ambos acima de 4,5:1 nos temas atuais.

@@ -44,7 +44,7 @@ Alternativas descartadas: `details/summary` em seção própria, que foi o padr�
 
 ### 5. Sidebar retrátil com ícones
 
-O topo mantém marca, tema, usuário e logout. A navegação migra para uma sidebar fixa abaixo do cabeçalho, com grupos **Operação** e **Administração**, ícones e item atual marcado por `aria-current="page"`. No desktop, a sidebar abre com 248 px e pode ser recolhida para 72 px, exibindo apenas ícones; os textos permanecem no DOM como conteúdo acessível. No mobile, vira um drawer de 280 px aberto pelo botão do cabeçalho, com overlay e fechamento por overlay, Escape ou clique em um item. O estado de recolhimento é somente em memória: não cria nova preferência persistida. Alternativas descartadas: manter a faixa superior, que consome largura e comprime telas de operação; sidebar fixa sem recolhimento, que reduz a área útil em telas menores.
+O topo mantém apenas a marca, o acesso ao menu e um dropdown de conta; tema e logout ficam dentro dele, separados por contexto. A navegação migra para uma sidebar fixa abaixo do cabeçalho, com grupos **Operação** e **Administração**, ícones e item atual marcado por `aria-current="page"`. No desktop, a sidebar abre com 248 px e pode ser recolhida para 72 px, exibindo apenas ícones; os textos permanecem no DOM como conteúdo acessível. No mobile, vira um drawer de 280 px aberto pelo botão do cabeçalho, com overlay e fechamento por overlay, Escape ou clique em um item. O estado de recolhimento é somente em memória: não cria nova preferência persistida. Alternativas descartadas: manter a faixa superior, que consome largura e comprime telas de operação; sidebar fixa sem recolhimento, que reduz a área útil em telas menores.
 
 ### 6. Migração em três ondas
 

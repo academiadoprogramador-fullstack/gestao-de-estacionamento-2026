@@ -64,8 +64,19 @@ describe('App', () => {
 
     expect(texto).toContain('Operação');
     expect(texto).toContain('Administração');
-    expect(elemento.querySelector('button[aria-label*="tema"]')).not.toBeNull();
     expect(elemento.querySelector('#menu-lateral')).not.toBeNull();
+
+    const conta = elemento.querySelector<HTMLButtonElement>(
+      'button[aria-label="Abrir ações da conta"]',
+    );
+    conta?.click();
+    await fixture.whenStable();
+    const menuConta = elemento.querySelector('#menu-conta');
+    expect(menuConta).not.toBeNull();
+    expect(menuConta?.textContent).toContain('Aparência');
+    expect(menuConta?.textContent).toContain('Sessão');
+    expect(menuConta?.textContent).toContain('Tema');
+    expect(menuConta?.textContent).toContain('Sair');
     const rotulos = Array.from(
       elemento.querySelectorAll<HTMLElement>('#menu-lateral .nav-texto'),
     ).map((item) => item.textContent?.trim());

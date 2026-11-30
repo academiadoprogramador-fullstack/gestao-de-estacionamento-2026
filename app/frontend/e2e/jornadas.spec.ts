@@ -81,7 +81,7 @@ test('perfil sem permissão recebe 403 da API e mantém a sessão', async ({ pag
 
   await page.getByRole('link', { name: 'Área de trabalho' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir ações da conta' })).toBeVisible();
 });
 
 test('administrador navega entre rotas autenticadas sem recarregar a página', async ({ page }) => {
@@ -96,7 +96,8 @@ test('administrador navega entre rotas autenticadas sem recarregar a página', a
 test('logout revoga a sessão no servidor e limpa a memória', async ({ page, request }) => {
   const token = await entrar(page, caixa.email, caixa.senha);
 
-  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+  await page.getByRole('menuitem', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await conferirAusenciaDePersistencia(page);
 
@@ -182,7 +183,7 @@ test('login pode ser concluído somente por teclado', async ({ page }) => {
   await page.keyboard.press('Enter');
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Abrir ações da conta' })).toBeVisible();
 });
 
 test('alterna o tema, preserva apenas a preferência e abre tooltip pelo teclado', async ({

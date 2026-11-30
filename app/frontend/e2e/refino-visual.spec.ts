@@ -78,7 +78,11 @@ test('tema, tooltip e viewport estreito preservam acessibilidade', async ({ page
   await page.getByRole('button', { name: 'Expandir menu lateral' }).click();
 
   const temaInicial = await page.locator('html').getAttribute('data-tema');
-  await page.getByRole('button', { name: /tema/i }).click();
+  await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+  await expect(page.getByRole('menu')).toContainText('Aparência');
+  await expect(page.getByRole('menu')).toContainText('Sessão');
+  await page.getByRole('menuitem', { name: /Tema/ }).click();
+  await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-tema', temaInicial!);
 
   const armazenamento = await page.evaluate(() => ({ ...localStorage }));

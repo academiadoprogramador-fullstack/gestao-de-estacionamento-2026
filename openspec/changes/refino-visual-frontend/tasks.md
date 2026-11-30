@@ -10,7 +10,7 @@
 
 ## 2. Shell, login e acesso negado
 
-- [x] 2.1 Reorganizar o shell com marca/ações no topo e sidebar retrátil por Operação e Administração, com modo ícone-only, drawer no mobile, `aria-current`, foco visível e teclado; atualizar `app.spec.ts` e verificar a navegação.
+- [x] 2.1 Reorganizar o shell com marca/ações no topo e sidebar retrátil por Operação e Administração, com modo ícone-only, drawer no mobile, `aria-current`, foco visível e teclado, além de agrupar tema e logout em um dropdown de conta por contexto; atualizar `app.spec.ts` e verificar a navegação.
 - [x] 2.2 Migrar `login.html` para o novo cartão, alertas, campos e tooltip de sessão, mantendo resumo focado, `aria-invalid` e mensagem genérica de credenciais; atualizar Vitest e Playwright de login.
 - [x] 2.3 Migrar a tela de acesso negado e o feedback de logout não confirmado para os componentes compartilhados; verificar que o motivo e os perfis permanecem legíveis e que a sessão não é alterada por `403`.
 

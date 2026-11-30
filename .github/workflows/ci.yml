@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      sqlserver:
+        # Serviço efêmero exclusivo do CI. A senha abaixo não é usada em
+        # nenhum ambiente real e o container só escuta em localhost.
+        image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: "CiEstacionamento2026Aa"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P CiEstacionamento2026Aa -C -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 24
+          --health-start-period 40s
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.114"
+
+      - name: Restaurar dependências
+        run: dotnet restore app/backend/Estacionamento.slnx
+
+      - name: Compilar backend
+        run: dotnet build app/backend/Estacionamento.slnx --configuration Release --no-restore
+
+      - name: Testes unitários
+        run: >
+          dotnet test
+          app/backend/tests/Estacionamento.UnitTests/Estacionamento.UnitTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=unit.trx"
+          --results-directory TestResults/unit
+
+      - name: Testes de integração
+        env:
+          ESTACIONAMENTO_TESTE_CONEXAO: "Server=127.0.0.1,1433;Database=master;User Id=sa;Password=CiEstacionamento2026Aa;Encrypt=True;TrustServerCertificate=True"
+        run: >
+          dotnet test
+          app/backend/tests/Estacionamento.IntegrationTests/Estacionamento.IntegrationTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=integration.trx"
+          --results-directory TestResults/integration
+
+      - name: Publicar resultados do backend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: TestResults
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: app/frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Compilar SPA
+        run: npm run build
+
+      - name: Testes unitários (Vitest)
+        run: npm test -- --run
+
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Subir a SPA para os testes E2E isolados
+        run: |
+          node node_modules/@angular/cli/bin/ng.js serve --port 4200 --host 127.0.0.1 > /tmp/spa-ci.log 2>&1 &
+          echo $! > /tmp/spa-ci.pid
+          for tentativa in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4200 > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/spa-ci.log
+          exit 1
+
+      - name: Testes E2E isolados
+        env:
+          E2E_SPA_URL: http://127.0.0.1:4200
+        run: >
+          npx playwright test
+          e2e/geracao-vagas.spec.ts
+          e2e/vagas-grade.spec.ts
+          e2e/alinhamento-campos.spec.ts
+          e2e/refino-visual.spec.ts
+          e2e/vistorias-visiveis.spec.ts
+
+      - name: Encerrar a SPA
+        if: always()
+        run: |
+          if [ -f /tmp/spa-ci.pid ]; then
+            PID=$(cat /tmp/spa-ci.pid)
+            pkill -TERM -P "$PID" 2>/dev/null || true
+            kill -TERM "$PID" 2>/dev/null || true
+          fi
+
+      - name: Publicar resultados do frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7

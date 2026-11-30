@@ -353,6 +353,16 @@ A interface usa um sistema visual com tokens e componentes compartilhados. O tem
 
 As explicações de regra e segurança ficam em tooltips acionados por `?` ou `!`, sem blocos de tutorial separados. As diretrizes de tokens, componentes, linguagem e acessibilidade estão em [Experiência visual e linguagem](docs/experiencia-visual.md).
 
+## Integração contínua
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda em pushes e pull requests para a `main` (e manualmente por `workflow_dispatch`):
+
+- **Backend:** restore, build em `Release`, testes unitários e testes de integração com um SQL Server 2022 efêmero do próprio job.
+- **Frontend:** `npm ci`, build de produção, Vitest e as jornadas Playwright isoladas com API interceptada.
+- Os resultados dos testes e os relatórios do Playwright são publicados como artefatos por 7 dias.
+
+A suíte E2E completa com API real e credenciais sintéticas, o contrato R2 e a revisão manual com tecnologia assistiva continuam fora do CI e exigem ambiente e segredos próprios.
+
 ## Documentação
 
 - [Requisitos do produto — PRD](docs/prd.md): escopo, jornadas, regras de negócio e critérios de aceite.

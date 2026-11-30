@@ -1,0 +1,73 @@
+# Experiência visual e linguagem da SPA
+
+**Escopo:** sistema visual, temas claro/escuro, componentes, ajuda contextual e regras de linguagem da interface. Complementa o PRD §5.7 e o TDD DT-28/§4.5.
+
+## 1. Princípios
+
+- Uma tarefa principal por tela, com a ação que conclui o trabalho evidente.
+- Título curto, no máximo uma frase de contexto e nenhuma explicação técnica no caminho principal.
+- Regras e detalhes ficam em tooltip contextual; erros e bloqueios continuam visíveis.
+- O mesmo estado deve ter a mesma leitura em todas as telas.
+- A interface funciona por teclado, toque, zoom de 200% e viewport a partir de 320 px.
+- JWT, refresh e dados de sessão nunca são persistidos. A única preferência local é `estacionamento.tema`.
+
+## 2. Tokens
+
+Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escuro"` no elemento `html`. Não use cores literais nas telas; use as classes semânticas.
+
+| Token | Uso |
+| --- | --- |
+| `--fundo` / `--fundo-alt` | Fundo da página e áreas rebaixadas |
+| `--superficie` / `--superficie-2` | Cartões, campos e blocos internos |
+| `--borda` / `--borda-forte` | Bordas comuns e controles |
+| `--texto` / `--texto-suave` / `--texto-fraco` | Hierarquia de texto |
+| `--marca` / `--marca-forte` / `--marca-suave` / `--marca-contraste` | Ações primárias e destaque |
+| `--sucesso`, `--alerta`, `--perigo` e variantes `*-suave` | Estados semânticos |
+| `--foco` | Anel de foco visível |
+| `--raio` / `--raio-pequeno` | Cantos de cartões e controles |
+| `--sombra` | Elevação de cartões |
+
+## 3. Tema
+
+- O script inline em `src/index.html` aplica o tema antes da primeira pintura.
+- `TemaService` lê a preferência salva, depois a preferência do sistema; a alternância manual grava somente `estacionamento.tema`.
+- O alternador é um botão com nome acessível (`Mudar para tema claro/escuro`) e `aria-pressed`.
+- Os dois temas devem manter contraste mínimo de 4,5:1 para texto e 3:1 para componentes/estados. A medição atual está registrada em `docs/fases/refino-visual-frontend.md`.
+
+## 4. Componentes e classes
+
+- Estrutura: `.pagina`, `.cabecalho-pagina`, `.olho`, `.titulo-pagina`, `.contexto`, `.acoes-pagina`.
+- Grades: `.grade`, `.grade-2`, `.grade-3`.
+- Superfícies: `.cartao`, `.cartao-cabecalho`, `.cartao-corpo`, `.metricas`, `.metrica`.
+- Ações: `.botao`, `.botao-primario`, `.botao-secundario`, `.botao-perigo`, `.botao-texto`, `.botao-pequeno`.
+- Formulários: `.campo`, `.linha-campos`, `.dica`, `.erro`, `.obrigatorio`.
+- Feedback: `.alerta-*`, `.badge-*`, `.carregando`, `.estado-vazio`.
+- Dados: `.tabela-rolagem`, `.mono`, `.lista-itens`.
+- Componentes Angular compartilhados: `app-cabecalho-pagina`, `app-alerta`, `app-ajuda-contextual`, `app-estado-vazio`, `app-alternador-tema`.
+
+## 5. Tooltip contextual
+
+- `app-ajuda-contextual` usa `?` para explicação e `!` para atenção/limitação.
+- O ícone é inline ao lado de título, campo ou ação; não cria seção de tutorial.
+- O alvo interativo tem 24 px; o glifo visual é compacto (~20 px).
+- Abre por hover, foco de teclado e clique/toque. Fecha com Escape, perda de foco, clique fora, rolagem ou redimensionamento.
+- Usa `role="tooltip"`, `aria-expanded`, `aria-controls` e `aria-describedby`.
+- O conteúdo deve ser curto (idealmente até cinco itens). Erros e bloqueios nunca ficam somente no tooltip.
+
+## 6. Linguagem
+
+- Prefira verbos de operação: registrar, conferir, consultar, acertar, confirmar.
+- Mensagens seguem fato → impacto → próxima ação.
+- Evite no caminho principal: `Idempotency-Key`, `snapshot`, `append-only`, `polling`, `DTO`, `no-store`, `AES`, `bearer` e nomes de tabelas/classes.
+- Use “atendimento”, “vistoria”, “pedido”, “entrega”, “saldo”, “diária”, “vaga” e “identificador”.
+- Não repita a mesma regra no cabeçalho, em uma dica e no rodapé.
+
+## 7. Acessibilidade
+
+- Mantenha landmarks, um `h1` por tela e rótulos associados aos campos.
+- Bordas de controles usam `--borda-forte` para atingir 3:1; textos auxiliares usam `--texto-suave` ou `--texto-fraco`, ambos acima de 4,5:1 nos temas atuais.
+- Resumos de erro recebem foco e os campos inválidos usam `aria-invalid`/`aria-describedby`.
+- Diálogos usam `role="dialog"`, `aria-modal`, foco inicial e retorno do foco ao disparador.
+- Estados não podem depender apenas de cor.
+- Respeite `prefers-reduced-motion`.
+- Uma revisão manual de teclado, contraste e tecnologia assistiva deve ser registrada antes de declarar conformidade WCAG 2.2 AA.

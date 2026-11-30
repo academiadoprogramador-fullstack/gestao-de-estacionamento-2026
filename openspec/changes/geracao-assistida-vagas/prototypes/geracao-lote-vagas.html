@@ -685,6 +685,7 @@ function gerar(evento) {
     $("previa-resumo").textContent = "Ajuste a faixa para continuar";
     $("previa-intervalo").textContent = "Nenhuma vaga na prévia";
     $("rotulo-gerar").textContent = "Gerar vagas";
+    $("botao-gerar").disabled = true;
     renderizarGrade();
 
     if (novas.length === 0) {

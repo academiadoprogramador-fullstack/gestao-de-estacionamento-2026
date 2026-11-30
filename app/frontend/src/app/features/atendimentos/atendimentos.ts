@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
 import { Subject, firstValueFrom } from 'rxjs';
 import {
@@ -89,6 +89,7 @@ export class Atendimentos implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly sessao = inject(SessaoService);
   private readonly destruicao = inject(DestroyRef);
+  private readonly rota = inject(ActivatedRoute);
   readonly coordenador = inject(CoordenadorComandoService);
 
   readonly formatarDataHora = formatarDataHora;
@@ -156,6 +157,16 @@ export class Atendimentos implements OnInit {
     // A lista de atendimentos em aberto é a visão padrão; a busca exata é um
     // filtro opcional.
     void this.carregarAbertos();
+
+    // A vaga ocupada pode abrir a busca por identificador por parâmetros de
+    // consulta. Não há leitura sensível automática: apenas a projeção de lista.
+    const tipo = this.rota.snapshot.queryParamMap.get('tipo');
+    const termo = this.rota.snapshot.queryParamMap.get('termo')?.trim();
+    if ((tipo === 'placa' || tipo === 'identificador') && termo) {
+      this.tipoBusca.set(tipo);
+      this.termo.set(termo);
+      void this.buscar();
+    }
   }
 
   readonly itensExibidos = computed(() =>

@@ -2,9 +2,9 @@
 <!--
 Source: proposal.md (What Changes), specs/visualizacao-vagas/spec.md, specs/atendimentos/spec.md
 Covered:
-  - Requisito "Seleção de vaga livre em grade no check-in" -> grade de opção única, resumo de livres, erro associado ao grupo, seleção preservada.
+  - Requisito "Seleção de vaga livre em grade no check-in" -> retângulos compactos de opção única, resumo de livres, erro associado ao grupo, seleção preservada.
   - Requisito "Seleção de vaga em grade sem reserva" -> aviso de que a seleção não reserva e conflito simulado recarrega as vagas.
-  - Requisito "Acessibilidade e responsividade das grades" -> radios nativos, foco visível, alvos de 44 px, 320 px e nomes acessíveis.
+  - Requisito "Acessibilidade e responsividade das grades" -> radios nativos, nomes acessíveis completos, foco visível, alvos de 44 px, 320 px e detalhe por hover/foco.
 Not specified (presentational only):
   - Reused chrome: cabeçalho, menu lateral, dropdown de conta e tema.
   - Campos de placa, modelo, titular, documento, vistoria e fotos já existentes; o foco desta mudança é a seleção de vaga.
@@ -109,16 +109,15 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
 .campo-vagas[aria-invalid="true"] .grade-vagas-livres { outline: 2px solid var(--perigo); outline-offset: 4px; border-radius: 10px; }
 .resumo-vagas { margin: 0 0 10px; color: var(--texto-suave); font-size: 13px; }
 .resumo-vagas strong { color: var(--texto); }
-.grade-vagas-livres { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
-.opcao-vaga { position: relative; display: grid; gap: 2px; min-height: 64px; padding: 10px 11px; border: 1px solid var(--borda); border-left: 4px solid var(--sucesso); border-radius: var(--raio-pequeno); background: var(--superficie); cursor: pointer; }
-.opcao-vaga:hover { border-color: var(--marca); background: var(--superficie-2); }
+.grade-vagas-livres { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcao-vaga { position: relative; display: inline-grid; place-items: center; width: 58px; height: 44px; padding: 0 4px; border: 1px solid var(--sucesso); border-radius: 6px; background: var(--sucesso-suave); color: var(--texto); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.opcao-vaga:hover { border-color: var(--marca); box-shadow: 0 0 0 2px var(--marca-suave); }
 .opcao-vaga input { position: absolute; opacity: 0; pointer-events: none; }
-.opcao-vaga .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
-.opcao-vaga .situacao { color: var(--texto-suave); font-size: 11.5px; }
-.opcao-vaga .marca-escolha { position: absolute; top: 8px; right: 8px; display: none; color: var(--marca-forte); }
-.opcao-vaga:has(input:checked) { border-color: var(--marca); border-left-color: var(--marca); background: var(--marca-suave); box-shadow: inset 0 0 0 1px var(--marca); }
-.opcao-vaga:has(input:checked) .marca-escolha { display: block; }
+.opcao-vaga:has(input:checked) { border-color: var(--marca); background: var(--marca); color: var(--marca-contraste); box-shadow: inset 0 0 0 2px var(--marca-contraste); }
 .opcao-vaga:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.detalhe-flutuante { position: fixed; z-index: 75; width: 230px; padding: 10px 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pequeno); background: var(--superficie); color: var(--texto); box-shadow: 0 14px 34px rgba(0,0,0,.26); font-size: 12.5px; pointer-events: none; }
+.detalhe-flutuante strong { display: block; font-size: 13px; }
+.detalhe-flutuante p { margin: 4px 0 0; color: var(--texto-suave); }
 .vagas-vazio { padding: 26px 12px; text-align: center; color: var(--texto-suave); font-size: 13px; }
 .paginacao { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; color: var(--texto-suave); font-size: 12.5px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -148,7 +147,8 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
   .layout-app.menu-movel-aberto .menu-grupo-rotulo,
   .layout-app.menu-movel-aberto .menu-titulo { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
   .layout-app.menu-movel-aberto .nav-link { justify-content: flex-start; padding: 9px 10px; }
-  .grade-vagas-livres { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .grade-vagas-livres { gap: 6px; }
+  .opcao-vaga { width: 54px; height: 44px; font-size: 12px; }
 }
 </style>
 </head>
@@ -307,6 +307,8 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
   </main>
 </div>
 
+<div class="detalhe-flutuante" id="detalhe-flutuante" role="tooltip" hidden></div>
+
 <script>
 (function () {
   "use strict";
@@ -331,15 +333,44 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
   var detalheErro = document.getElementById("detalhe-erro");
   var alertaConflito = document.getElementById("alerta-conflito");
   var alertaSucesso = document.getElementById("alerta-sucesso");
+  var detalhe = document.getElementById("detalhe-flutuante");
+  var timerDetalhe = null;
+
+  function mostrarDetalhe(codigo, elemento) {
+    detalhe.innerHTML = '<strong>Vaga ' + codigo + ' · Livre</strong><p>Clique para selecionar. A escolha não reserva a vaga.</p>';
+    detalhe.hidden = false;
+    var caixa = elemento.getBoundingClientRect();
+    var largura = detalhe.offsetWidth;
+    var altura = detalhe.offsetHeight;
+    var esquerda = Math.min(
+      Math.max(8, caixa.left + caixa.width / 2 - largura / 2),
+      window.innerWidth - largura - 8
+    );
+    var topo = caixa.bottom + 8;
+    if (topo + altura > window.innerHeight - 8) topo = Math.max(8, caixa.top - altura - 8);
+    detalhe.style.left = esquerda + "px";
+    detalhe.style.top = topo + "px";
+  }
+
+  function esconderDetalhe() {
+    clearTimeout(timerDetalhe);
+    detalhe.hidden = true;
+  }
+
+  function mostrarDetalheComAtraso(codigo, elemento, exigirFoco) {
+    clearTimeout(timerDetalhe);
+    timerDetalhe = setTimeout(function () {
+      if (exigirFoco && document.activeElement !== elemento.querySelector("input")) return;
+      mostrarDetalhe(codigo, elemento);
+    }, 60);
+  }
 
   function renderizar() {
+    esconderDetalhe();
     grade.innerHTML = vagas.map(function (codigo) {
       return '<label class="opcao-vaga">' +
-        '<input type="radio" name="vaga" value="' + codigo + '"' + (selecionada === codigo ? " checked" : "") + '>' +
-        '<span class="codigo">' + codigo + '</span>' +
-        '<span class="situacao">Livre</span>' +
-        '<svg class="marca-escolha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg>' +
-        '</label>';
+        '<input type="radio" name="vaga" value="' + codigo + '" aria-label="Vaga ' + codigo + ', livre"' +
+        (selecionada === codigo ? " checked" : "") + '>' + codigo + '</label>';
     }).join("");
     contador.textContent = vagas.length + (vagas.length === 1 ? " livre" : " livres");
     resumo.innerHTML = "<strong>" + vagas.length + "</strong> vagas disponíveis nesta página. A seleção não reserva.";
@@ -349,13 +380,22 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
       selecionada = null;
       escolhida.hidden = true;
     }
-    grade.querySelectorAll("input").forEach(function (input) {
+    grade.querySelectorAll(".opcao-vaga").forEach(function (etiqueta) {
+      var input = etiqueta.querySelector("input");
+      etiqueta.addEventListener("mouseenter", function () { mostrarDetalheComAtraso(input.value, etiqueta, false); });
+      etiqueta.addEventListener("mouseleave", esconderDetalhe);
+      input.addEventListener("focus", function () { mostrarDetalheComAtraso(input.value, etiqueta, true); });
+      input.addEventListener("blur", esconderDetalhe);
+      input.addEventListener("keydown", function (evento) {
+        if (evento.key === "Escape") esconderDetalhe();
+      });
       input.addEventListener("change", function () {
         selecionada = input.value;
         escolhidaCodigo.textContent = selecionada;
         escolhida.hidden = false;
         grupo.setAttribute("aria-invalid", "false");
         erroVagas.hidden = true;
+        esconderDetalhe();
       });
     });
   }
@@ -434,6 +474,10 @@ h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; lette
     this.setAttribute("aria-expanded", String(aberto));
     this.setAttribute("aria-label", aberto ? "Fechar menu de navegação" : "Abrir menu de navegação");
   });
+
+  window.addEventListener("wheel", esconderDetalhe, { passive: true });
+  window.addEventListener("touchmove", esconderDetalhe, { passive: true });
+  window.addEventListener("resize", esconderDetalhe);
 
   renderizar();
 })();

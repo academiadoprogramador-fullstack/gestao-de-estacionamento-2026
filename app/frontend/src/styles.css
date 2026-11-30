@@ -778,6 +778,138 @@
     accent-color: var(--marca);
   }
 
+  .interruptor-lote {
+    align-items: flex-start;
+    padding: 8px 10px;
+    line-height: 1.45;
+  }
+
+  .interruptor-lote input {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .interruptor-lote span {
+    display: grid;
+    gap: 2px;
+  }
+
+  .interruptor-lote small {
+    color: var(--texto-suave);
+    font-size: 12px;
+  }
+
+  .previa {
+    overflow: hidden;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-pequeno);
+    background: var(--superficie-2);
+  }
+
+  .previa-cabecalho {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .previa-cabecalho h3 {
+    margin: 0;
+    font-size: 13.5px;
+  }
+
+  .previa-cabecalho p {
+    margin: 2px 0 0;
+    color: var(--texto-suave);
+    font-size: 12.5px;
+  }
+
+  .previa-corpo {
+    padding: 12px 14px 14px;
+  }
+
+  .chips-codigos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 186px;
+    padding: 2px;
+    overflow-y: auto;
+  }
+
+  .chip-codigo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 1px solid var(--borda-forte);
+    border-radius: 6px;
+    background: var(--superficie);
+    color: var(--texto);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .chip-codigo[data-conflito='true'] {
+    border: 2px dashed var(--perigo);
+    background: var(--perigo-suave);
+    color: var(--perigo);
+  }
+
+  .chip-marca {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--perigo);
+    color: var(--perigo-contraste);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .previa-vazia {
+    padding: 26px 14px;
+    color: var(--texto-suave);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .previa-nota {
+    margin: 10px 0 0;
+    color: var(--texto-suave);
+    font-size: 12px;
+  }
+
+  .previa-rodape {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    color: var(--texto-suave);
+    font-size: 12px;
+  }
+
+  .legenda-conflito {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  @media (max-width: 480px) {
+    .chips-codigos {
+      max-height: 220px;
+    }
+  }
+
   .grupo-vagas + .grupo-vagas {
     margin-top: 18px;
   }

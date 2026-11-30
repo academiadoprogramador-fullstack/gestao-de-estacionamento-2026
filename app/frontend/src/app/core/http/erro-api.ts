@@ -34,6 +34,15 @@ const MENSAGENS: Readonly<Record<string, string>> = {
     'O acesso desta conta foi alterado. Recarregue a lista antes de tentar novamente.',
   last_active_administrator: 'A unidade precisa de ao menos um Administrador ativo.',
   space_code_conflict: 'Já existe uma vaga com o código informado.',
+  concurrency_conflict:
+    'Outra operação alterou o lote. Recarregue a lista e tente novamente; nenhuma vaga foi criada.',
+  prefixo_vaga_invalido: 'Use até 12 letras ou números, sem espaços ou símbolos.',
+  separador_vaga_invalido: 'Escolha um separador válido ou nenhum.',
+  digitos_vaga_invalidos: 'O preenchimento deve ficar entre 1 e 6 dígitos.',
+  faixa_vaga_invalida:
+    'Informe números entre 1 e 9999, com inicial menor ou igual ao final e passo de 1 a 9.',
+  lote_vaga_invalido: 'Gere no máximo 100 vagas por lote.',
+  codigo_vaga_invalido: 'O código gerado não é válido.',
   space_unavailable: 'A vaga não está mais disponível. Selecione outra vaga livre.',
   stale_rate_version: 'A tarifa corrente foi alterada. Recarregue os valores antes de publicar.',
   rate_not_published: 'Publique uma tarifa antes de registrar entradas.',
@@ -68,7 +77,8 @@ const MENSAGENS: Readonly<Record<string, string>> = {
   discount_requires_justification: 'Informe a justificativa obrigatória do desconto.',
   desconto_invalido: 'O desconto deve ser um valor positivo com no máximo duas casas decimais.',
   refund_must_be_full: 'O estorno deve ser integral e igual ao pagamento original.',
-  payment_already_refunded: 'Este pagamento já foi estornado. O estorno original permanece preservado.',
+  payment_already_refunded:
+    'Este pagamento já foi estornado. O estorno original permanece preservado.',
   payment_not_found: 'Pagamento não encontrado para este atendimento.',
   estorno_invalido: 'Informe o valor integral positivo do pagamento a estornar.',
   estorno_requires_justification: 'Informe a justificativa obrigatória do estorno.',

@@ -15,7 +15,7 @@ O sistema atende **uma unidade** de estacionamento. A publicação acadêmica ut
 | Funcionalidade | O que você pode fazer |
 | --- | --- |
 | **Entrada do veículo** | Registrar placa, modelo, titular e observações obrigatórias da vistoria; atribuir uma vaga livre e gerar um identificador para exibir e copiar. |
-| **Vagas e localização** | Consultar vagas livres/ocupadas e encontrar atendimentos por placa ou identificador, distinguindo visitas anteriores do mesmo veículo. |
+| **Vagas e localização** | Consultar vagas livres/ocupadas em grade compacta com detalhe sob demanda e encontrar atendimentos por placa ou identificador, distinguindo visitas anteriores do mesmo veículo. |
 | **Retirada organizada** | Acompanhar pedidos aguardando, em busca e entregues, com horários e responsáveis; conferir presencialmente a identidade do titular. |
 | **Cobrança padronizada** | Calcular diárias de 24 horas iniciadas, com mínimo de uma diária, usando a tarifa da entrada. O valor é fixado no pedido de retirada. |
 | **Pagamentos e ajustes** | Registrar pagamentos integrais em dinheiro, cartão ou Pix; acompanhar saldos e permitir descontos/estornos justificados por administrador. |

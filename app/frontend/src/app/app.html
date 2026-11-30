@@ -1,6 +1,10 @@
 <a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
 
-<header class="cabecalho-app">
+<header
+  class="cabecalho-app"
+  [class.menu-ativo]="sessao.autenticado()"
+  [class.menu-recolhido]="sessao.autenticado() && menuRecolhido()"
+>
   <div class="cabecalho-linha">
     <a
       routerLink="/dashboard"
@@ -11,86 +15,20 @@
       Gestão de Estacionamento
     </a>
 
-    @if (sessao.autenticado()) {
-      <nav class="nav-principal" aria-label="Navegação principal">
-        <div class="nav-grupo">
-          <span class="nav-rotulo">Operação</span>
-          <a
-            routerLink="/dashboard"
-            routerLinkActive="nav-link-ativo"
-            ariaCurrentWhenActive="page"
-            class="nav-link"
-          >
-            <svg lucideLayoutDashboard class="h-4 w-4" aria-hidden="true"></svg>
-            Área de trabalho
-          </a>
-          <a
-            routerLink="/spaces"
-            routerLinkActive="nav-link-ativo"
-            ariaCurrentWhenActive="page"
-            class="nav-link"
-          >
-            <svg lucideSquareParking class="h-4 w-4" aria-hidden="true"></svg>
-            Vagas
-          </a>
-          <a
-            routerLink="/attendances"
-            routerLinkActive="nav-link-ativo"
-            ariaCurrentWhenActive="page"
-            class="nav-link"
-          >
-            <svg lucideClipboardList class="h-4 w-4" aria-hidden="true"></svg>
-            Atendimentos
-          </a>
-          <a
-            routerLink="/withdrawals"
-            routerLinkActive="nav-link-ativo"
-            ariaCurrentWhenActive="page"
-            class="nav-link"
-          >
-            <svg lucideClipboardList class="h-4 w-4" aria-hidden="true"></svg>
-            Fila de retiradas
-          </a>
-          @if (sessao.possuiPerfil(['Administrador', 'Caixa'])) {
-            <a
-              routerLink="/check-in"
-              routerLinkActive="nav-link-ativo"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-            >
-              <svg lucideCalendarClock class="h-4 w-4" aria-hidden="true"></svg>
-              Check-in
-            </a>
-          }
-        </div>
-
-        @if (sessao.possuiPerfil(['Administrador'])) {
-          <div class="nav-grupo">
-            <span class="nav-rotulo">Administração</span>
-            <a
-              routerLink="/employees"
-              routerLinkActive="nav-link-ativo"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-            >
-              <svg lucideUsers class="h-4 w-4" aria-hidden="true"></svg>
-              Funcionários
-            </a>
-            <a
-              routerLink="/daily-rates"
-              routerLinkActive="nav-link-ativo"
-              ariaCurrentWhenActive="page"
-              class="nav-link"
-            >
-              <svg lucideReceipt class="h-4 w-4" aria-hidden="true"></svg>
-              Tarifas
-            </a>
-          </div>
-        }
-      </nav>
-    }
-
     <div class="acoes-app">
+      @if (sessao.autenticado()) {
+        <button
+          type="button"
+          class="botao-menu"
+          (click)="alternarMenu()"
+          [attr.aria-expanded]="menuExpandido()"
+          aria-controls="menu-lateral"
+          [attr.aria-label]="rotuloMenu()"
+        >
+          <svg lucideMenu class="h-5 w-5" aria-hidden="true"></svg>
+          <span class="sr-only">Alternar menu de navegação</span>
+        </button>
+      }
       <app-alternador-tema />
       @if (sessao.autenticado()) {
         <span class="usuario">{{ sessao.estado()?.funcionario?.nome }}</span>
@@ -114,6 +52,143 @@
   </div>
 </header>
 
-<div id="conteudo">
-  <router-outlet />
-</div>
+@if (sessao.autenticado()) {
+  @if (menuMovelAberto()) {
+    <button
+      type="button"
+      class="menu-overlay"
+      aria-label="Fechar menu de navegação"
+      (click)="fecharMenuMovel()"
+    ></button>
+  }
+
+  <div
+    class="layout-app"
+    [class.menu-recolhido]="menuRecolhido()"
+    [class.menu-movel-aberto]="menuMovelAberto()"
+  >
+    <aside
+      id="menu-lateral"
+      class="menu-lateral"
+      aria-label="Menu principal"
+      (keydown.escape)="fecharMenuMovel()"
+    >
+      <div class="menu-lateral-topo">
+        <span class="menu-titulo">Menu</span>
+        <button
+          type="button"
+          class="botao-menu-lateral"
+          (click)="alternarMenu()"
+          [attr.aria-expanded]="menuExpandido()"
+          aria-controls="menu-lateral"
+          [attr.aria-label]="rotuloMenuLateral()"
+        >
+          @if (menuRecolhido()) {
+            <svg lucidePanelLeftOpen class="h-4 w-4" aria-hidden="true"></svg>
+          } @else {
+            <svg lucidePanelLeftClose class="h-4 w-4" aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
+
+      <nav class="menu-navegacao" aria-label="Navegação principal">
+        <div class="menu-grupo">
+          <span class="menu-grupo-rotulo">Operação</span>
+          <a
+            routerLink="/dashboard"
+            routerLinkActive="nav-link-ativo"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+            [attr.title]="menuRecolhido() ? 'Área de trabalho' : null"
+            (click)="fecharMenuMovel()"
+          >
+            <svg lucideLayoutDashboard class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="nav-texto">Área de trabalho</span>
+          </a>
+          <a
+            routerLink="/spaces"
+            routerLinkActive="nav-link-ativo"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+            [attr.title]="menuRecolhido() ? 'Vagas' : null"
+            (click)="fecharMenuMovel()"
+          >
+            <svg lucideSquareParking class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="nav-texto">Vagas</span>
+          </a>
+          <a
+            routerLink="/attendances"
+            routerLinkActive="nav-link-ativo"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+            [attr.title]="menuRecolhido() ? 'Atendimentos' : null"
+            (click)="fecharMenuMovel()"
+          >
+            <svg lucideClipboardList class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="nav-texto">Atendimentos</span>
+          </a>
+          @if (sessao.possuiPerfil(['Administrador', 'Caixa'])) {
+            <a
+              routerLink="/check-in"
+              routerLinkActive="nav-link-ativo"
+              ariaCurrentWhenActive="page"
+              class="nav-link"
+              [attr.title]="menuRecolhido() ? 'Check-in' : null"
+              (click)="fecharMenuMovel()"
+            >
+              <svg lucideCalendarClock class="h-4 w-4" aria-hidden="true"></svg>
+              <span class="nav-texto">Check-in</span>
+            </a>
+          }
+          <a
+            routerLink="/withdrawals"
+            routerLinkActive="nav-link-ativo"
+            ariaCurrentWhenActive="page"
+            class="nav-link"
+            [attr.title]="menuRecolhido() ? 'Fila de retiradas' : null"
+            (click)="fecharMenuMovel()"
+          >
+            <svg lucideClipboardList class="h-4 w-4" aria-hidden="true"></svg>
+            <span class="nav-texto">Fila de retiradas</span>
+          </a>
+        </div>
+
+        @if (sessao.possuiPerfil(['Administrador'])) {
+          <div class="menu-grupo">
+            <span class="menu-grupo-rotulo">Administração</span>
+            <a
+              routerLink="/employees"
+              routerLinkActive="nav-link-ativo"
+              ariaCurrentWhenActive="page"
+              class="nav-link"
+              [attr.title]="menuRecolhido() ? 'Funcionários' : null"
+              (click)="fecharMenuMovel()"
+            >
+              <svg lucideUsers class="h-4 w-4" aria-hidden="true"></svg>
+              <span class="nav-texto">Funcionários</span>
+            </a>
+            <a
+              routerLink="/daily-rates"
+              routerLinkActive="nav-link-ativo"
+              ariaCurrentWhenActive="page"
+              class="nav-link"
+              [attr.title]="menuRecolhido() ? 'Tarifas' : null"
+              (click)="fecharMenuMovel()"
+            >
+              <svg lucideReceipt class="h-4 w-4" aria-hidden="true"></svg>
+              <span class="nav-texto">Tarifas</span>
+            </a>
+          </div>
+        }
+      </nav>
+    </aside>
+
+    <div id="conteudo" class="conteudo-app">
+      <router-outlet />
+    </div>
+  </div>
+} @else {
+  <div id="conteudo">
+    <router-outlet />
+  </div>
+}

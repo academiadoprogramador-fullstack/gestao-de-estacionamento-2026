@@ -12,7 +12,7 @@
 - `TemaService`, `AlternadorTema`, `CabecalhoPagina`, `Alerta`, `EstadoVazio` e `AjudaContextual` como componentes compartilhados.
 - Tooltip contextual por `?` (explicação) e `!` (atenção/limitação), inline ao lado de título, campo ou ação. Abre por hover, foco, clique/toque e fecha por Escape, perda de foco, clique fora, rolagem ou redimensionamento. O alvo interativo permanece com 24 px e o glifo visual é compacto (~20 px).
 - Remoção das seções “Como funciona” e cartões laterais de ajuda. Erros, bloqueios e pendências continuam visíveis como alertas.
-- Navegação agrupada em **Operação** e **Administração**, com `aria-current="page"` e rolagem horizontal em telas estreitas.
+- Navegação em **sidebar retrátil** com grupos Operação e Administração, modo ícone-only no desktop e drawer no mobile. Check-in aparece antes de Fila de retiradas. O item atual usa `aria-current="page"`.
 - Migração das telas de login, área de trabalho, vagas, atendimentos, check-in, fila e pedido de retirada, caixa, entrega, tarifas, funcionários, administração, acesso negado e fotos de vistoria.
 - Guia de tokens, componentes, temas, tooltip, linguagem e acessibilidade em `docs/experiencia-visual.md`; README atualizado.
 
@@ -25,6 +25,9 @@ As capturas foram geradas contra a SPA local, com a API interceptada por dados s
 | Login claro | [login-claro.png](evidencias/refino-visual/login-claro.png) |
 | Login escuro | [login-escuro.png](evidencias/refino-visual/login-escuro.png) |
 | Área de trabalho clara | [dashboard-claro.png](evidencias/refino-visual/dashboard-claro.png) |
+| Sidebar expandida | [sidebar-expandida.png](evidencias/refino-visual/sidebar-expandida.png) |
+| Sidebar recolhida | [sidebar-recolhida.png](evidencias/refino-visual/sidebar-recolhida.png) |
+| Sidebar mobile aberta | [sidebar-mobile-aberta.png](evidencias/refino-visual/sidebar-mobile-aberta.png) |
 | Área de trabalho escura | [dashboard-escuro.png](evidencias/refino-visual/dashboard-escuro.png) |
 | Check-in claro | [check-in-claro.png](evidencias/refino-visual/check-in-claro.png) |
 | Check-in com tooltip | [check-in-tooltip.png](evidencias/refino-visual/check-in-tooltip.png) |
@@ -72,8 +75,8 @@ Todos os pares de texto ficaram acima de 4,5:1 e as bordas de controles acima de
 
 - Tooltip abre por foco e clique, fecha com Escape e devolve o foco; o alvo interativo mede 24 px.
 - Jornadas Vitest e Playwright cobrem resumo de erro focado, `aria-invalid`, `aria-describedby`, diálogos, retorno de foco e ausência de armadilha.
-- Layout verificado em 1280 px e 320 px sem rolagem horizontal da página; o menu usa rolagem horizontal no viewport estreito.
-- Cabeçalho e cartões quebram linha em telas estreitas; a captura de check-in em 320 px registra o resultado.
+- Layout verificado em 1280 px e 320 px sem rolagem horizontal da página. A sidebar recolhe para 72 px no desktop e abre como drawer de 280 px no mobile, com overlay, Escape e fechamento ao navegar.
+- Cabeçalho e cartões quebram linha em telas estreitas; as margens horizontais do cabeçalho acompanham o conteúdo principal nos estados expandido e recolhido. A captura de check-in em 320 px registra o resultado.
 - `prefers-reduced-motion` desativa animações não essenciais no CSS.
 - A preferência de tema é a única chave local; o teste automatizado confirma `['estacionamento.tema']`.
 

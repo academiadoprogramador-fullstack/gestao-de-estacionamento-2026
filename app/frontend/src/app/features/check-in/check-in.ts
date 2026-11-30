@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -22,7 +23,7 @@ import {
   LucideRotateCcw,
 } from '@lucide/angular';
 import { urlApi } from '../../../environments/environment';
-import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
+import { codigoDoErro, mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { formatarDataHora } from '../../shared/formato';
 import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
 import { Alerta } from '../../shared/alerta/alerta';
@@ -65,6 +66,11 @@ interface ConteudoFotoCheckIn {
   readonly versaoAtendimento: string;
 }
 
+interface PosicaoFlutuante {
+  readonly esquerda: number;
+  readonly topo: number;
+}
+
 interface ModeloEntrada {
   placa: string;
   modelo: string;
@@ -73,6 +79,9 @@ interface ModeloEntrada {
   vistoria: string;
   vagaId: string;
 }
+
+const LARGURA_FLUTUANTE = 230;
+const ALTURA_FLUTUANTE = 120;
 
 const MODELO_INICIAL: ModeloEntrada = {
   placa: '',
@@ -136,7 +145,10 @@ export class CheckIn implements OnInit, OnDestroy {
   readonly totalVagas = signal(0);
   readonly carregandoVagas = signal(true);
   readonly erroVagas = signal<string | null>(null);
-  readonly tamanhoPaginaVagas = 20;
+  readonly vagaFlutuante = signal<VagaOpcao | null>(null);
+  readonly posicaoFlutuante = signal<PosicaoFlutuante>({ esquerda: 0, topo: 0 });
+  readonly vagaEscolhidaCodigo = signal<string | null>(null);
+  readonly tamanhoPaginaVagas = 100;
 
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
@@ -181,6 +193,45 @@ export class CheckIn implements OnInit, OnDestroy {
     if (this.coordenador.bloqueado()) {
       this.coordenador.descartar();
     }
+    this.esconderFlutuante();
+  }
+
+  @HostListener('window:wheel')
+  @HostListener('window:touchmove')
+  @HostListener('window:resize')
+  esconderFlutuante(): void {
+    this.vagaFlutuante.set(null);
+  }
+
+  mostrarFlutuante(vaga: VagaOpcao, evento: Event): void {
+    if (this.resultado() || this.coordenador.bloqueado()) {
+      return;
+    }
+
+    const elemento = evento.currentTarget as HTMLElement | null;
+    if (!elemento) {
+      return;
+    }
+
+    this.vagaFlutuante.set(vaga);
+    const caixa = elemento.getBoundingClientRect();
+    const esquerda = Math.min(
+      Math.max(8, caixa.left + caixa.width / 2 - LARGURA_FLUTUANTE / 2),
+      Math.max(8, window.innerWidth - LARGURA_FLUTUANTE - 8),
+    );
+    let topo = caixa.bottom + 8;
+    if (topo + ALTURA_FLUTUANTE > window.innerHeight - 8) {
+      topo = Math.max(8, caixa.top - ALTURA_FLUTUANTE - 8);
+    }
+
+    this.posicaoFlutuante.set({ esquerda, topo });
+  }
+
+  selecionarVaga(vaga: VagaOpcao): void {
+    this.formulario.vagaId().value.set(vaga.id);
+    this.formulario.vagaId().markAsTouched();
+    this.vagaEscolhidaCodigo.set(vaga.codigo);
+    this.esconderFlutuante();
   }
 
   selecionarFotos(evento: Event): void {
@@ -253,7 +304,8 @@ export class CheckIn implements OnInit, OnDestroy {
 
     try {
       await this.coordenador.repetir<ConteudoFotoCheckIn, unknown>((chave, conteudo) =>
-        this.enviarFoto(chave, conteudo));
+        this.enviarFoto(chave, conteudo),
+      );
       this.atualizarStatusFoto(foto.id, 'confirmada');
       await this.continuarFila();
     } catch (erro) {
@@ -277,9 +329,7 @@ export class CheckIn implements OnInit, OnDestroy {
   }
 
   async continuarSemFoto(): Promise<void> {
-    const foto = this.fotos().find(
-      (item) => item.status === 'falhou' || item.status === 'incerta',
-    );
+    const foto = this.fotos().find((item) => item.status === 'falhou' || item.status === 'incerta');
 
     if (!foto) {
       return;
@@ -442,6 +492,7 @@ export class CheckIn implements OnInit, OnDestroy {
     this.vistoriaConfirmada.set(null);
     this.mensagemCopia.set(null);
     this.erro.set(null);
+    this.vagaEscolhidaCodigo.set(null);
     this.fotos.set([]);
     this.erroFotos.set(null);
     this.versaoAtendimento.set(null);
@@ -595,6 +646,7 @@ export class CheckIn implements OnInit, OnDestroy {
     this.vistoriaConfirmada.set(this.formulario.vistoria().value());
     this.modelo.update((atual) => ({ ...atual, documento: '', vistoria: '' }));
     this.formulario.vagaId().value.set('');
+    this.vagaEscolhidaCodigo.set(null);
     // O sucesso não é um erro: limpa o resumo e o estado “touched” para que a
     // validação não reapareça enquanto o formulário aguarda outra entrada.
     this.resumoVisivel.set(false);
@@ -610,6 +662,11 @@ export class CheckIn implements OnInit, OnDestroy {
 
   private tratarFalha(erro: unknown): void {
     this.erro.set(mensagemDoErro(erro, 'Não foi possível registrar a entrada.'));
+    if (codigoDoErro(erro) === 'space_unavailable') {
+      this.formulario.vagaId().value.set('');
+      this.vagaEscolhidaCodigo.set(null);
+      void this.carregarVagas();
+    }
     if (this.coordenador.fase() === 'incerto') {
       this.erro.set(
         'O resultado do check-in é incerto. Repita a tentativa para reenviar exatamente a mesma chave e o mesmo conteúdo.',

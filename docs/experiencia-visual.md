@@ -41,7 +41,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Grades: `.grade`, `.grade-2`, `.grade-3`.
 - Superfícies: `.cartao`, `.cartao-cabecalho`, `.cartao-corpo`, `.metricas`, `.metrica`.
 - Ações: `.botao`, `.botao-primario`, `.botao-secundario`, `.botao-perigo`, `.botao-texto`, `.botao-pequeno`.
-- Formulários: `.campo`, `.linha-campos`, `.dica`, `.erro`, `.obrigatorio`.
+- Formulários: `.campo`, `.linha-campos`, `.campo-acao`, `.dica`, `.erro`, `.obrigatorio`. Em `.linha-campos`, `.campo-acao` acompanha a linha do controle (rótulo + 5 px) e não o rodapé do campo, para não descer quando a validação exibe `.erro`; em uma coluna o deslocamento é removido por container query.
 - Feedback: `.alerta-*`, `.badge-*`, `.carregando`, `.estado-vazio`.
 - Dados: `.tabela-rolagem`, `.mono`, `.lista-itens`.
 - Componentes Angular compartilhados: `app-cabecalho-pagina`, `app-alerta`, `app-ajuda-contextual`, `app-estado-vazio`, `app-alternador-tema`.

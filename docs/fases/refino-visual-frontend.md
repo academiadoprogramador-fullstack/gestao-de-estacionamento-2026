@@ -13,6 +13,7 @@
 - Tooltip contextual por `?` (explicação) e `!` (atenção/limitação), inline ao lado de título, campo ou ação. Abre por hover, foco, clique/toque e fecha por Escape, perda de foco, clique fora, rolagem ou redimensionamento. O alvo interativo permanece com 24 px e o glifo visual é compacto (~20 px).
 - Remoção das seções “Como funciona” e cartões laterais de ajuda. Erros, bloqueios e pendências continuam visíveis como alertas.
 - Navegação em **sidebar retrátil** com grupos Operação e Administração, modo ícone-only no desktop e drawer no mobile. Check-in aparece antes de Fila de retiradas. O item atual usa `aria-current="page"`.
+- Ações do topo em **dropdown de conta**, com identificação do funcionário e seções Aparência e Sessão; tema e logout não ficam lado a lado.
 - Migração das telas de login, área de trabalho, vagas, atendimentos, check-in, fila e pedido de retirada, caixa, entrega, tarifas, funcionários, administração, acesso negado e fotos de vistoria.
 - Guia de tokens, componentes, temas, tooltip, linguagem e acessibilidade em `docs/experiencia-visual.md`; README atualizado.
 
@@ -28,6 +29,8 @@ As capturas foram geradas contra a SPA local, com a API interceptada por dados s
 | Sidebar expandida | [sidebar-expandida.png](evidencias/refino-visual/sidebar-expandida.png) |
 | Sidebar recolhida | [sidebar-recolhida.png](evidencias/refino-visual/sidebar-recolhida.png) |
 | Sidebar mobile aberta | [sidebar-mobile-aberta.png](evidencias/refino-visual/sidebar-mobile-aberta.png) |
+| Dropdown de conta claro | [menu-conta-claro.png](evidencias/refino-visual/menu-conta-claro.png) |
+| Dropdown de conta escuro | [menu-conta-escuro.png](evidencias/refino-visual/menu-conta-escuro.png) |
 | Área de trabalho escura | [dashboard-escuro.png](evidencias/refino-visual/dashboard-escuro.png) |
 | Check-in claro | [check-in-claro.png](evidencias/refino-visual/check-in-claro.png) |
 | Check-in com tooltip | [check-in-tooltip.png](evidencias/refino-visual/check-in-tooltip.png) |

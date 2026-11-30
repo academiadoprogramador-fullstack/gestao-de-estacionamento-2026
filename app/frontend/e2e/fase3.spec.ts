@@ -252,7 +252,8 @@ test.describe.serial('Fase 3 — retirada e caixa', () => {
     await expect(page.getByText(/Declare a presença do titular/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Pedido registrado' })).toHaveCount(0);
 
-    await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     const tokenManobrista = await entrar(page, manobrista.email, manobrista.senha);

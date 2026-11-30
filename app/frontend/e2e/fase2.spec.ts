@@ -133,7 +133,8 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await expect(page.getByText(/Versão \d+ publicada/)).toBeVisible();
 
-    await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     const tokenCaixa = await entrar(page, caixa.email, caixa.senha);
@@ -200,7 +201,8 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     const vaga = await criarVaga(request, tokenAdmin, `E2E-C-${sufixo}`);
     await ajustarTarifa(request, tokenAdmin, 20);
 
-    await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
     const tokenCaixa = await entrar(page, caixa.email, caixa.senha);
     await page.getByRole('link', { name: 'Check-in' }).click();
 
@@ -301,7 +303,8 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     const idSegundo = segundo['atendimentoId'] as string;
     const identificadorPrimeiro = primeiro['identificador'] as string;
 
-    await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Abrir ações da conta' }).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
     await entrar(page, caixa.email, caixa.senha);
     await page.getByRole('link', { name: 'Atendimentos' }).click();
     await expect(page.getByRole('heading', { name: 'Atendimentos em aberto' })).toBeVisible();

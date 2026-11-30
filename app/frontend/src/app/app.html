@@ -29,24 +29,85 @@
           <span class="sr-only">Alternar menu de navegação</span>
         </button>
       }
-      <app-alternador-tema />
+      @if (!sessao.autenticado()) {
+        <app-alternador-tema />
+      }
+
       @if (sessao.autenticado()) {
-        <div class="acoes-usuario">
-          <span class="usuario">{{ sessao.estado()?.funcionario?.nome }}</span>
+        <div class="menu-conta-area">
           <button
+            #botaoConta
+            id="botao-conta"
             type="button"
-            (click)="sair()"
-            [disabled]="comando.bloqueado()"
-            [attr.aria-describedby]="comando.bloqueado() ? 'comando-pendente-logout' : null"
-            class="botao botao-secundario botao-pequeno"
+            class="botao-conta"
+            (click)="alternarMenuConta()"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuContaAberto()"
+            aria-controls="menu-conta"
+            aria-label="Abrir ações da conta"
           >
-            <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
-            Sair
+            <span class="conta-avatar" aria-hidden="true">{{ inicialUsuario() }}</span>
+            <span class="conta-nome">{{ sessao.estado()?.funcionario?.nome }}</span>
+            <svg
+              lucideChevronDown
+              class="conta-seta h-4 w-4"
+              [class.conta-seta-aberta]="menuContaAberto()"
+              aria-hidden="true"
+            ></svg>
           </button>
-          @if (comando.bloqueado()) {
-            <span id="comando-pendente-logout" class="sr-only">
-              A saída está bloqueada enquanto existe uma tentativa de comando pendente ou incerta.
-            </span>
+
+          @if (menuContaAberto()) {
+            <div
+              #menuConta
+              id="menu-conta"
+              class="menu-conta"
+              role="menu"
+              aria-labelledby="botao-conta"
+              (keydown)="navegarMenuConta($event)"
+            >
+              <div class="menu-conta-identidade">
+                <strong>{{ sessao.estado()?.funcionario?.nome }}</strong>
+                <span>{{ sessao.estado()?.funcionario?.email }}</span>
+                <span class="badge">{{ perfisUsuario() }}</span>
+              </div>
+
+              <div class="menu-conta-secao" role="group" aria-label="Aparência">
+                <span class="menu-conta-rotulo">Aparência</span>
+                <button
+                  #primeiroItemMenu
+                  type="button"
+                  role="menuitem"
+                  class="menu-conta-item"
+                  (click)="escolherTema()"
+                >
+                  <span>Tema</span>
+                  <span class="badge">{{ tema.escuro() ? 'Escuro' : 'Claro' }}</span>
+                </button>
+              </div>
+
+              <div class="menu-conta-secao" role="group" aria-label="Sessão">
+                <span class="menu-conta-rotulo">Sessão</span>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="menu-conta-item menu-conta-item-perigo"
+                  (click)="sairConta()"
+                  [disabled]="comando.bloqueado()"
+                  [attr.aria-describedby]="
+                    comando.bloqueado() ? 'comando-pendente-logout' : null
+                  "
+                >
+                  <span>Sair</span>
+                  <svg lucideLogOut class="h-4 w-4" aria-hidden="true"></svg>
+                </button>
+                @if (comando.bloqueado()) {
+                  <span id="comando-pendente-logout" class="sr-only">
+                    A saída está bloqueada enquanto existe uma tentativa de comando pendente ou
+                    incerta.
+                  </span>
+                }
+              </div>
+            </div>
           }
         </div>
       }

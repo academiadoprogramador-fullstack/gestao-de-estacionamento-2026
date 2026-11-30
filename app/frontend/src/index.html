@@ -1,8 +1,21 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="claro">
   <head>
     <meta charset="utf-8" />
     <title>Gestão de Estacionamento</title>
+    <script>
+      // Aplica o tema antes da primeira pintura para evitar piscar o tema oposto.
+      (function () {
+        try {
+          var salvo = localStorage.getItem('estacionamento.tema');
+          var escuro = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.tema =
+            salvo === 'claro' || salvo === 'escuro' ? salvo : escuro ? 'escuro' : 'claro';
+        } catch (erro) {
+          document.documentElement.dataset.tema = 'claro';
+        }
+      })();
+    </script>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta

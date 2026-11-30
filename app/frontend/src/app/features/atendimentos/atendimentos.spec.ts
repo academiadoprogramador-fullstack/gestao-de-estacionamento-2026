@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { SessaoService } from '../../core/sessao/sessao.service';
 import { Atendimentos } from './atendimentos';
 import { aguardarAtualizacao } from '../../testing/aguardar';
@@ -102,8 +102,7 @@ describe('Atendimentos', () => {
     http
       .expectOne(
         (requisicao) =>
-          requisicao.url.includes('/attendances?') &&
-          requisicao.url.includes('plate=ABC1D23'),
+          requisicao.url.includes('/attendances?') && requisicao.url.includes('plate=ABC1D23'),
       )
       .flush({ items: [listaItem('b', 'AT-2026-000002')], page: 1, pageSize: 20, total: 1 });
     await busca;
@@ -117,9 +116,7 @@ describe('Atendimentos', () => {
     await aguardarAtualizacao(fixture);
 
     expect(componente.buscou()).toBe(false);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Atendimentos em aberto',
-    );
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Atendimentos em aberto');
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('AT-2026-000001');
   });
 
@@ -276,5 +273,64 @@ describe('Atendimentos — entrega', () => {
     expect(texto).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Vistoria de saída');
     expect(fixture.nativeElement.textContent).toContain('Vistoria de saída explícita.');
+  });
+
+  it('abre a busca por identificador a partir dos parâmetros da vaga', async () => {
+    TestBed.configureTestingModule({
+      imports: [Atendimentos],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                tipo: 'identificador',
+                termo: 'AT-2026-000002',
+              }),
+            },
+          },
+        },
+        {
+          provide: SessaoService,
+          useValue: {
+            autenticado: () => true,
+            possuiPerfil: (perfis: readonly string[]) => perfis.includes('Caixa'),
+          },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+
+    const fixture = TestBed.createComponent(Atendimentos);
+    fixture.componentInstance.carregarVistoriasAutomaticamente.set(false);
+    fixture.detectChanges();
+
+    http
+      .expectOne((requisicao) => requisicao.url.includes('/attendances?status=aberto'))
+      .flush({ items: [], page: 1, pageSize: 20, total: 0 });
+    http
+      .expectOne(
+        (requisicao) =>
+          requisicao.url.includes('/attendances?') &&
+          requisicao.url.includes('identifier=AT-2026-000002'),
+      )
+      .flush({
+        items: [listaItem('b', 'AT-2026-000002')],
+        page: 1,
+        pageSize: 20,
+        total: 1,
+      });
+    await aguardarAtualizacao(fixture);
+
+    const componente = fixture.componentInstance;
+    expect(componente.tipoBusca()).toBe('identificador');
+    expect(componente.termo()).toBe('AT-2026-000002');
+    expect(componente.buscou()).toBe(true);
+    expect(componente.resultados().length).toBe(1);
+    http.expectNone((requisicao) => requisicao.url.includes('/document'));
+    http.expectNone((requisicao) => requisicao.url.includes('/entry-inspection'));
   });
 });

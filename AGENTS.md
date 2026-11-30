@@ -12,10 +12,22 @@ Para novas funcionalidades e alterações de comportamento, executar o fluxo com
 
 1. **PRD (Product Requirements Document):** definir e validar problema, escopo, requisitos e critérios de aceite em `docs/prd.md` antes do desenho técnico.
 2. **TDD (Technical Design Document):** registrar em `docs/tdd.md` as decisões de arquitetura, contratos, dados, segurança, testes e o roadmap de implementação, alinhados ao PRD, antes de especificar a mudança.
-3. **SDD (Spec-Driven Development):** detalhar a mudança em especificações e tarefas rastreáveis ao PRD e ao TDD; revisar e validar essas especificações antes de implementar. Implementar e testar seguindo as tarefas aprovadas, mantendo documentação e especificações coerentes com eventuais decisões posteriores.
-4. **Pull Request:** somente após implementação e verificações aplicáveis, abrir PR da feature branch para a `main` com o template de `.github/pull_request_template.md`, relacionando requisitos, decisões e especificações, descrevendo testes executados e pendências. Integrar na `main` por meio do PR, após revisão, aprovações e verificações exigidas; não fazer merge direto nem contornar proteções da branch.
+3. **SDD (Spec-Driven Development):** conduzir a mudança em dois portões de aprovação explícitos no sistema de questões do harness, conforme o ciclo abaixo. Detalhar a mudança em artefatos completos (proposta, especificações, design, tarefas e protótipos quando houver interface) rastreáveis ao PRD e ao TDD; implementar e testar somente após a primeira aprovação; sincronizar specs e arquivar a mudança somente após a segunda aprovação.
+4. **Pull Request:** somente após a segunda aprovação e o archive, abrir PR da feature branch para a `main` com o template de `.github/pull_request_template.md`, relacionando requisitos, decisões e especificações, descrevendo testes executados e pendências. Integrar na `main` por meio do PR, após revisão, aprovações e verificações exigidas; não fazer merge direto nem contornar proteções da branch. O merge é manual e de responsabilidade do usuário.
 
 Em mudanças com documentos existentes, reutilizar e atualizar os artefatos pertinentes em vez de recriá-los. Se uma etapa não se aplicar (por exemplo, correção puramente editorial), registrar a justificativa no PR; não tratar pendências de validação ou aprovação como concluídas.
+
+### Ciclo SDD com aprovação no harness
+
+O ciclo SDD é obrigatório para novas funcionalidades e alterações de comportamento e usa o sistema de questões do harness como portão de aprovação, aguardando resposta explícita **sem timeout** e sem presumir aprovação por silêncio:
+
+1. **Prompt inicial:** o usuário descreve a mudança desejada.
+2. **Artefatos e primeiro portão:** o agente cria a change OpenSpec completa — proposta, specs delta, design, tarefas e protótipos navegáveis quando houver impacto de interface —, atualiza PRD/TDD aplicáveis e valida os artefatos. Quando houver protótipos, abre-os no navegador do harness para avaliação. Em seguida, abre uma questão no harness aguardando aprovação explícita. O agente não implementa código antes dessa aprovação; se forem pedidos ajustes, corrige os artefatos e repete este portão.
+3. **Implementação e segundo portão:** após a aprovação, o agente implementa as tarefas aprovadas, mantém PRD/TDD/specs coerentes, executa as verificações aplicáveis e registra evidências. Deixa o ambiente local da aplicação em execução para testes manuais (API/SPA, quando aplicável) e abre nova questão no harness aguardando aprovação explícita. O agente não sincroniza specs, não arquiva a change e não abre PR antes dessa aprovação; se forem pedidos ajustes, corrige a implementação e repete este portão.
+4. **Encerramento e PR:** após a segunda aprovação, o agente sincroniza as specs, arquiva a change, atualiza a rastreabilidade e as evidências e abre a PR da feature branch para a `main` como **Ready for review** conforme as regras de Pull Requests. O merge é manual e de responsabilidade do usuário; o agente não faz merge.
+5. **Encerramento do ambiente local:** após a aprovação final e a abertura da PR, o agente encerra os servidores locais da aplicação (API/SPA e processos de desenvolvimento), confirma que as portas correspondentes não estão mais em escuta e registra o encerramento. A infraestrutura de apoio, como o SQL Server, permanece em execução salvo pedido explícito. Se o usuário pedir para manter o ambiente aberto para revisão, o agente aguarda a instrução de encerramento.
+
+Se o ambiente não permitir abrir o navegador ou manter a aplicação local em execução, registrar a limitação na questão e no PR, sem substituir a aprovação explícita.
 
 ## Pull Requests
 

@@ -85,7 +85,7 @@
     </form>
   </section>
 
-  <div class="grade grade-2">
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
     <section class="cartao" aria-labelledby="titulo-resultados">
       <div class="cartao-cabecalho">
         <div>
@@ -286,70 +286,56 @@
 
           <section aria-labelledby="titulo-leituras">
             <div class="mb-2 flex items-center gap-2">
-              <h3 id="titulo-leituras" class="m-0 text-sm font-semibold">Leituras protegidas</h3>
-              <app-ajuda-contextual rotulo="Como funcionam as leituras protegidas" titulo="Leituras protegidas" ajuda>
-                <p>Cada leitura é solicitada por ação explícita e registrada na auditoria antes de exibir o conteúdo.</p>
+              <h3 id="titulo-leituras" class="m-0 text-sm font-semibold">Vistorias e documento</h3>
+              <app-ajuda-contextual rotulo="Como funciona a leitura" titulo="Visibilidade das vistorias" ajuda>
+                <p>As vistorias textuais e as fotos aparecem diretamente para quem pode consultar o atendimento. O documento completo continua exigindo ação explícita e auditada.</p>
               </app-ajuda-contextual>
             </div>
-            <div class="flex flex-wrap gap-2">
-              @if (ehOperador()) {
-                <button
-                  type="button"
-                  (click)="ler('documento')"
-                  [disabled]="lendo() !== null"
-                  class="botao botao-secundario"
-                >
-                  <svg lucideFileText class="h-4 w-4" aria-hidden="true"></svg>
-                  {{ lendo() === 'documento' ? 'Lendo documento…' : 'Ler documento' }}
-                </button>
-              }
-              <button
-                type="button"
-                (click)="ler('vistoria')"
-                [disabled]="lendo() !== null"
-                class="botao botao-secundario"
-              >
-                <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
-                {{ lendo() === 'vistoria' ? 'Lendo vistoria…' : 'Ler vistoria de entrada' }}
-              </button>
+
+            <div class="grid gap-3">
+              <article class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
+                <h4 class="m-0 text-sm font-semibold">Vistoria de entrada</h4>
+                @if (leituras().vistoria; as texto) {
+                  <p class="mt-1 whitespace-pre-wrap text-sm select-all">{{ texto }}</p>
+                  <p class="mt-1 text-xs text-[var(--texto-fraco)]">Leitura registrada na auditoria antes da exibição.</p>
+                } @else if (errosLeitura().vistoria; as erro) {
+                  <app-alerta tipo="perigo" class="mt-2">{{ erro }}</app-alerta>
+                } @else {
+                  <p class="carregando mt-2" role="status">Carregando vistoria de entrada…</p>
+                }
+              </article>
+
               @if (item.vistoriaSaidaRegistrada) {
-                <button
-                  type="button"
-                  (click)="ler('vistoria-saida')"
-                  [disabled]="lendo() !== null"
-                  class="botao botao-secundario"
-                >
-                  <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
-                  {{
-                    lendo() === 'vistoria-saida'
-                      ? 'Lendo vistoria de saída…'
-                      : 'Ler vistoria de saída'
-                  }}
-                </button>
+                <article class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
+                  <h4 class="m-0 text-sm font-semibold">Vistoria de saída</h4>
+                  @if (leituras()['vistoria-saida']; as texto) {
+                    <p class="mt-1 whitespace-pre-wrap text-sm select-all">{{ texto }}</p>
+                    <p class="mt-1 text-xs text-[var(--texto-fraco)]">Leitura registrada na auditoria antes da exibição.</p>
+                  } @else if (errosLeitura()['vistoria-saida']; as erro) {
+                    <app-alerta tipo="perigo" class="mt-2">{{ erro }}</app-alerta>
+                  } @else {
+                    <p class="carregando mt-2" role="status">Carregando vistoria de saída…</p>
+                  }
+                </article>
+              }
+
+              @if (ehOperador()) {
+                <article class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
+                  <h4 class="m-0 text-sm font-semibold">Documento do titular</h4>
+                  <p class="mt-1 text-xs text-[var(--texto-suave)]">Leitura explícita e auditada; não é carregado automaticamente.</p>
+                  <button type="button" (click)="ler('documento')" [disabled]="lendo() !== null" class="botao botao-secundario mt-2">
+                    <svg lucideFileText class="h-4 w-4" aria-hidden="true"></svg>
+                    {{ lendo() === 'documento' ? 'Lendo documento…' : 'Ler documento' }}
+                  </button>
+                  @if (errosLeitura().documento; as erro) {
+                    <app-alerta tipo="perigo" class="mt-2">{{ erro }}</app-alerta>
+                  }
+                  @if (leituras().documento; as documento) {
+                    <p class="mono mt-2 whitespace-pre-wrap text-sm select-all">{{ documento }}</p>
+                  }
+                </article>
               }
             </div>
-
-            @if (erroLeitura(); as mensagem) {
-              <app-alerta tipo="perigo" class="mt-2">{{ mensagem }}</app-alerta>
-            }
-
-            @if (leitura(); as conteudo) {
-              <div class="mt-2 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
-                <h4 class="m-0 text-sm font-semibold">
-                  {{
-                    conteudo.tipo === 'documento'
-                      ? 'Documento do titular'
-                      : conteudo.tipo === 'vistoria'
-                        ? 'Vistoria de entrada'
-                        : 'Vistoria de saída'
-                  }}
-                </h4>
-                <p class="mt-1 text-sm whitespace-pre-wrap select-all">{{ conteudo.conteudo }}</p>
-                <p class="mt-1 text-xs text-[var(--texto-fraco)]">
-                  Leitura registrada na auditoria antes da exibição.
-                </p>
-              </div>
-            }
           </section>
 
           @if (item.fotos; as fotos) {

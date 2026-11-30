@@ -35,7 +35,7 @@ const lista = {
   orcamento,
 };
 
-function configurar(podeEnviar = true): {
+function configurar(podeEnviar = true, carregarAutomaticamente = false): {
   fixture: ComponentFixture<FotosVistoria>;
   http: HttpTestingController;
   componente: FotosVistoria;
@@ -53,6 +53,7 @@ function configurar(podeEnviar = true): {
   fixture.componentRef.setInput('quantidadeInicial', 0);
   fixture.componentRef.setInput('janelaInicial', 'aberta');
   fixture.componentRef.setInput('orcamentoInicial', orcamento);
+  fixture.componentRef.setInput('carregarAutomaticamente', carregarAutomaticamente);
   fixture.detectChanges();
 
   return {
@@ -69,6 +70,37 @@ function arquivo(): File {
 }
 
 describe('FotosVistoria', () => {
+  it('carrega lista e miniaturas automaticamente quando solicitado', async () => {
+    const criarUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:miniatura');
+    const { fixture, http, componente } = configurar(true, true);
+
+    http
+      .expectOne(
+        (requisicao) =>
+          requisicao.method === 'GET' &&
+          requisicao.url.endsWith(`/attendances/${atendimentoId}/inspections/entrada/photos`),
+      )
+      .flush(lista);
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    http
+      .expectOne(
+        (requisicao) =>
+          requisicao.method === 'GET' &&
+          requisicao.url.endsWith(
+            `/attendances/${atendimentoId}/inspections/entrada/photos/${fotoId}/content`,
+          ),
+      )
+      .flush(new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' }));
+    await aguardarAtualizacao(fixture);
+
+    expect(criarUrl).toHaveBeenCalled();
+    expect(componente.urlDaFoto(lista.itens[0] as never)).toBe('blob:miniatura');
+    expect((fixture.nativeElement as HTMLElement).querySelector('img')).not.toBeNull();
+
+    componente.fechar();
+    expect(criarUrl).toHaveBeenCalled();
+  });
+
   it('carrega a lista por ação explícita e lê o conteúdo como blob temporário', async () => {
     const { fixture, http, componente } = configurar();
 

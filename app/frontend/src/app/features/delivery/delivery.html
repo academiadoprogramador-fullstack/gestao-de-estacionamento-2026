@@ -66,7 +66,7 @@
               <app-ajuda-contextual rotulo="Como funciona a vistoria de saída" titulo="Vistoria de saída" ajuda>
                 <ul>
                   <li>Um único registro por atendimento, com autor e horário.</li>
-                  <li>A leitura do texto é explícita e registrada.</li>
+                  <li>O texto é exibido diretamente e a leitura fica registrada.</li>
                   <li>As fotos são opcionais e não bloqueiam a entrega.</li>
                 </ul>
               </app-ajuda-contextual>
@@ -118,21 +118,21 @@
           }
 
           @if (vistoriaRegistrada()) {
-            <div class="grid gap-2">
-              <button #botaoLerVistoria type="button" (click)="lerVistoria()" [disabled]="lendoVistoria()" class="botao botao-secundario w-fit">
-                <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
-                {{ lendoVistoria() ? 'Consultando…' : 'Consultar texto da vistoria' }}
-              </button>
+            <div #conteudoVistoria tabindex="-1" class="grid gap-2 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3 focus:outline-none">
+              @if (lendoVistoria()) {
+                <p class="carregando m-0" role="status">
+                  <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
+                  Carregando vistoria de saída…
+                </p>
+              }
 
               @if (erroLeitura(); as mensagem) {
                 <app-alerta tipo="perigo">{{ mensagem }}</app-alerta>
               }
 
               @if (leituraVistoria(); as leitura) {
-                <div class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
-                  <p class="m-0 text-xs text-[var(--texto-suave)]">{{ leitura.ator }} · {{ formatarDataHora(leitura.registradaEmUtc) }} · leitura registrada na auditoria</p>
-                  <p class="mt-1 whitespace-pre-wrap text-sm select-all">{{ leitura.conteudo }}</p>
-                </div>
+                <p class="m-0 text-xs text-[var(--texto-suave)]">{{ leitura.ator }} · {{ formatarDataHora(leitura.registradaEmUtc) }} · leitura registrada na auditoria</p>
+                <p class="m-0 whitespace-pre-wrap text-sm select-all">{{ leitura.conteudo }}</p>
               }
             </div>
           }

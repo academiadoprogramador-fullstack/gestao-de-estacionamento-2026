@@ -193,7 +193,6 @@ test.describe.serial('Fase 4 — vistoria de saída e entrega', () => {
 
     await expect(page.getByText('Vistoria registrada').first()).toBeVisible();
     await expect(page.getByText('Pronto para confirmação')).toBeVisible();
-    await page.getByRole('button', { name: 'Consultar texto da vistoria' }).click();
     await expect(page.getByText('Vistoria de saída sintética E2E.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Revisar e confirmar entrega' }).click();

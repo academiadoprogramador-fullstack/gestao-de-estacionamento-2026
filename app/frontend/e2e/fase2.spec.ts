@@ -336,7 +336,6 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     // Leituras explícitas e auditadas pelo Caixa.
     await page.getByRole('button', { name: 'Ler documento' }).click();
     await expect(page.getByText('999.888.777-66')).toBeVisible();
-    await page.getByRole('button', { name: 'Ler vistoria de entrada' }).click();
     await expect(page.getByText(`Vistoria B da entrada.`)).toBeVisible();
 
     // Manobrista: sem documento nem bloco financeiro no contrato da tela.
@@ -348,9 +347,7 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     await paginaManobrista.locator('#termo-busca').fill(identificadorSegundo);
     await paginaManobrista.getByRole('button', { name: 'Buscar', exact: true }).click();
     await paginaManobrista.getByRole('button', { name: new RegExp(identificadorSegundo) }).click();
-    await expect(
-      paginaManobrista.getByRole('button', { name: 'Ler vistoria de entrada' }),
-    ).toBeVisible();
+    await expect(paginaManobrista.getByText(`Vistoria B da entrada.`)).toBeVisible();
     await expect(paginaManobrista.getByRole('button', { name: 'Ler documento' })).toHaveCount(0);
     await expect(paginaManobrista.getByText('Tarifa capturada na entrada')).toHaveCount(0);
 

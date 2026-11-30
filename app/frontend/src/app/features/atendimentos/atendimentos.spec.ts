@@ -58,6 +58,7 @@ function listaItem(id: string, identificador: string) {
 
 async function abrirTela(http: HttpTestingController, itens: unknown[] = []) {
   const fixture = TestBed.createComponent(Atendimentos);
+  fixture.componentInstance.carregarVistoriasAutomaticamente.set(false);
 
   fixture.detectChanges();
   http
@@ -189,7 +190,37 @@ describe('Atendimentos', () => {
     await leitura.catch(() => undefined);
     await Promise.resolve();
 
-    expect(componente.leitura()).toBeNull();
+    expect(componente.leituras()).toEqual({});
+  });
+
+  it('carrega as vistorias de entrada e saída automaticamente ao selecionar', async () => {
+    http = configurar();
+    const fixture = await abrirTela(http);
+    const componente = fixture.componentInstance;
+    componente.carregarVistoriasAutomaticamente.set(true);
+
+    const selecao = componente.selecionar('a');
+    http
+      .expectOne((requisicao) => requisicao.url.endsWith('/attendances/a'))
+      .flush({ ...detalhe('a', 'AT-2026-000001'), vistoriaSaidaRegistrada: true });
+    http
+      .expectOne((requisicao) => requisicao.url.includes('/attendances/a/history'))
+      .flush(paginaHistorico);
+    await new Promise((resolver) => setTimeout(resolver, 0));
+
+    http
+      .expectOne((requisicao) => requisicao.url.endsWith('/attendances/a/entry-inspection'))
+      .flush({ conteudo: 'Vistoria de entrada visível.' });
+    http
+      .expectOne((requisicao) => requisicao.url.endsWith('/attendances/a/exit-inspection'))
+      .flush({ conteudo: 'Vistoria de saída visível.' });
+
+    await selecao;
+    await aguardarAtualizacao(fixture);
+
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Vistoria de entrada visível.');
+    expect(texto).toContain('Vistoria de saída visível.');
   });
 });
 
@@ -233,7 +264,7 @@ describe('Atendimentos — entrega', () => {
     expect(texto).toContain('Caixa Sintético');
     expect(texto).toContain('A-03');
     expect(texto).toContain('Abrir operação de entrega');
-    expect(texto).toContain('Ler vistoria de saída');
+    expect(texto).toContain('Vistoria de saída');
 
     const leitura = componente.ler('vistoria-saida');
     http

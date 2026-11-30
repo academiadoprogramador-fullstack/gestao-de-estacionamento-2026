@@ -141,6 +141,7 @@ export class CheckIn implements OnInit, OnDestroy {
   readonly enviando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly resultado = signal<ResultadoEntrada | null>(null);
+  readonly vistoriaConfirmada = signal<string | null>(null);
   readonly mensagemCopia = signal<string | null>(null);
 
   readonly fotos = signal<readonly FotoCheckIn[]>([]);
@@ -438,6 +439,7 @@ export class CheckIn implements OnInit, OnDestroy {
     }
 
     this.resultado.set(null);
+    this.vistoriaConfirmada.set(null);
     this.mensagemCopia.set(null);
     this.erro.set(null);
     this.fotos.set([]);
@@ -590,6 +592,7 @@ export class CheckIn implements OnInit, OnDestroy {
 
   private async concluir(resultado: ResultadoEntrada): Promise<void> {
     this.resultado.set(resultado);
+    this.vistoriaConfirmada.set(this.formulario.vistoria().value());
     this.modelo.update((atual) => ({ ...atual, documento: '', vistoria: '' }));
     this.formulario.vagaId().value.set('');
     // O sucesso não é um erro: limpa o resumo e o estado “touched” para que a

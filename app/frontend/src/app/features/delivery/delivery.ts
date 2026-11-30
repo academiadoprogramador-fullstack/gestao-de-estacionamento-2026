@@ -17,7 +17,6 @@ import {
   LucideCircleCheck,
   LucideCircleX,
   LucideCircleAlert,
-  LucideEye,
   LucideLoaderCircle,
   LucideRotateCcw,
 } from '@lucide/angular';
@@ -58,8 +57,7 @@ type ConteudoComando =
     LucideCircleAlert,
     LucideCircleCheck,
     LucideCircleX,
-    LucideEye,
-    LucideLoaderCircle,
+      LucideLoaderCircle,
     LucideRotateCcw,
   ],
   templateUrl: './delivery.html',
@@ -87,7 +85,7 @@ export class Delivery implements OnInit, OnDestroy {
   readonly textoVistoria = signal('');
   readonly errosVistoria = signal<readonly string[]>([]);
   readonly resumoVistoria = viewChild<ElementRef<HTMLDivElement>>('resumoVistoria');
-  readonly botaoLerVistoria = viewChild<ElementRef<HTMLButtonElement>>('botaoLerVistoria');
+  readonly conteudoVistoria = viewChild<ElementRef<HTMLElement>>('conteudoVistoria');
 
   readonly lendoVistoria = signal(false);
   readonly leituraVistoria = signal<{
@@ -209,6 +207,9 @@ export class Delivery implements OnInit, OnDestroy {
       if (this.ativo && token === this.contexto) {
         this.carregando.set(false);
         this.atualizando.set(false);
+        if (this.vistoriaRegistrada() && !this.leituraVistoria()) {
+          void this.lerVistoria();
+        }
       }
     }
   }
@@ -243,7 +244,7 @@ export class Delivery implements OnInit, OnDestroy {
         texto,
         versaoAtendimento: atendimento!.versaoAtendimento!,
       },
-      'Vistoria registrada. O texto é imutável e a leitura é explícita e auditada.',
+      'Vistoria registrada. O texto é imutável e passa a ser exibido diretamente, com leitura auditada.',
     );
   }
 
@@ -414,7 +415,7 @@ export class Delivery implements OnInit, OnDestroy {
       if (conteudo?.tipo === 'entrega' || this.entregue()) {
         this.tituloRecibo()?.nativeElement.focus();
       } else {
-        this.botaoLerVistoria()?.nativeElement.focus();
+        this.conteudoVistoria()?.nativeElement.focus();
       }
     });
   }

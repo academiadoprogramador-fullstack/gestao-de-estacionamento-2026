@@ -4,7 +4,7 @@
 
 - [x] 1.1 Substituir a paleta isolada por tokens semânticos de cor, superfície, borda, texto, marca, estados, foco, tipografia, espaçamento e raio em `src/styles.css`; verificar `npm run build` e a renderização de uma tela em cada tema.
 - [x] 1.2 Adicionar o script inline de tema em `src/index.html` e o serviço de tema Angular, lendo `prefers-color-scheme` e `estacionamento.tema`; verificar por Vitest que só a preferência é gravada e que nenhum token/sessão aparece em storage.
-- [x] 1.3 Criar o alternador de tema no shell com nome acessível, `aria-pressed`, ícone e persistência; verificar alternância por teclado, recarga e ausência de flash.
+- [x] 1.3 Criar o alternador de tema no shell, inclusive na navbar do login, com nome acessível, `aria-pressed`, ícone e persistência; verificar alternância por teclado, recarga e ausência de flash.
 - [x] 1.4 Implementar as classes/componentes compartilhados de página, cartão, seção, botão, campo, alerta, badge, tabela, estado vazio, tooltip de ajuda e carregamento; verificar com testes de componente os estados, rótulos, alvo interativo de 24 px com glifo compacto, abertura por hover/foco/clique, fechamento por Escape e foco.
 - [x] 1.5 Documentar os tokens, o contrato do alternador e o comportamento dos tooltips `?`/`!` em `docs/experiencia-visual.md`; verificar que os nomes documentados existem no CSS e nos componentes.
 

@@ -88,10 +88,12 @@
           </div>
         }
       </nav>
+    }
 
-      <div class="acoes-app">
+    <div class="acoes-app">
+      <app-alternador-tema />
+      @if (sessao.autenticado()) {
         <span class="usuario">{{ sessao.estado()?.funcionario?.nome }}</span>
-        <app-alternador-tema />
         <button
           type="button"
           (click)="sair()"
@@ -107,8 +109,8 @@
             A saída está bloqueada enquanto existe uma tentativa de comando pendente ou incerta.
           </span>
         }
-      </div>
-    }
+      }
+    </div>
   </div>
 </header>
 

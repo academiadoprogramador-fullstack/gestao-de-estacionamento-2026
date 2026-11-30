@@ -30,7 +30,7 @@ Definir em `src/styles.css`, usando `@theme` e CSS custom properties, tokens de 
 
 ### 2. Tema por atributo no elemento raiz e preferência não sensível
 
-O tema é aplicado em `<html data-tema="claro|escuro">`, com `color-scheme` correspondente. Um script inline mínimo em `index.html` lê `estacionamento.tema` ou `prefers-color-scheme` antes da primeira pintura para evitar flash. Um `TemaService` Angular expõe o tema atual, alterna e persiste somente a preferência. JWT, refresh e dados de sessão continuam fora de `localStorage`, `sessionStorage` e IndexedDB conforme `shell-acesso-frontend`. Alternativa descartada: tema apenas por classe em `body`, que atrasa a aplicação inicial e não informa `color-scheme` aos controles nativos.
+O tema é aplicado em `<html data-tema="claro|escuro">`, com `color-scheme` correspondente. Um script inline mínimo em `index.html` lê `estacionamento.tema` ou `prefers-color-scheme` antes da primeira pintura para evitar flash. Um `TemaService` Angular expõe o tema atual, alterna e persiste somente a preferência. O alternador fica na navbar do shell e permanece visível no login. JWT, refresh e dados de sessão continuam fora de `localStorage`, `sessionStorage` e IndexedDB conforme `shell-acesso-frontend`. Alternativa descartada: tema apenas por classe em `body`, que atrasa a aplicação inicial e não informa `color-scheme` aos controles nativos.
 
 ### 3. Componentes compartilhados pequenos e CSS de componentes
 

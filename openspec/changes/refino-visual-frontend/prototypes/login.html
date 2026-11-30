@@ -2,7 +2,7 @@
 <!--
 Source: proposal.md (What Changes), specs/experiencia-visual/spec.md
 Covered:
-  - Requisito "Temas claro e escuro equivalentes" / Scenarios: primeira visita, alternância persistida, alternador acessível -> alternador e tema na tela de login
+  - Requisito "Temas claro e escuro equivalentes" / Scenarios: primeira visita, alternância persistida, alternador acessível -> alternador na navbar da tela de login
   - Requisito "Ajuda contextual por ícone com tooltip" / Scenario: tooltip fechado por padrão -> ícone "?" na sessão
   - Requisito "Linguagem operacional" / Scenario: mensagem acionável -> validação local do formulário
   - Requisito "Acessibilidade e preservação de comportamento" / Scenario: jornada somente por teclado -> rótulos, foco e resumo de erro
@@ -267,7 +267,6 @@ tbody tr:hover { background: var(--superficie-2); }
 .marca-login svg { color: var(--marca); }
 .marca-login p { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); font-weight: 700; }
 .marca-login h1 { font-size: 1.45rem; }
-.topo-login { display: flex; justify-content: flex-end; margin-bottom: 10px; }
 </style>
 <script>
 (function () {
@@ -282,16 +281,24 @@ tbody tr:hover { background: var(--superficie-2); }
 <body>
 <a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
 <div class="faixa-prototipo" role="note">Protótipo visual · dados sintéticos · nenhuma operação real é executada</div>
+<header class="cabecalho-app">
+  <div class="cabecalho-linha">
+    <a class="marca" href="area-de-trabalho.html">
+      <svg class="h-6 w-6" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l-1-5 2-5h10l2 5-1 5M7 17v2m10-2v2M8 12h.01M16 12h.01"/></svg>
+      Gestão de Estacionamento
+    </a>
+    <div class="acoes-app">
+      <button type="button" class="botao-tema" id="alternar-tema" aria-label="Mudar para tema escuro" aria-pressed="false">
+        <span class="tema-claro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
+        <span class="tema-escuro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <span>Tema</span>
+      </button>
+    </div>
+  </div>
+</header>
 <main class="pagina-login" id="conteudo">
   <section class="cartao cartao-login" aria-labelledby="titulo-login">
     <div class="cartao-corpo">
-      <div class="topo-login">
-        <button type="button" class="botao-tema" id="alternar-tema" aria-label="Mudar para tema escuro" aria-pressed="false">
-          <span class="tema-claro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
-          <span class="tema-escuro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
-          <span>Tema</span>
-        </button>
-      </div>
       <div class="marca-login">
         <svg class="h-8 w-8" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l-1-5 2-5h10l2 5-1 5M7 17v2m10-2v2M8 12h.01M16 12h.01"/></svg>
         <div>

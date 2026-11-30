@@ -13,7 +13,6 @@ import { mensagemDeFalha } from '../../../core/http/erro-api';
 import { SessaoService } from '../../../core/sessao/sessao.service';
 import { AjudaContextual } from '../../../shared/ajuda-contextual/ajuda-contextual';
 import { Alerta } from '../../../shared/alerta/alerta';
-import { AlternadorTema } from '../../../shared/alternador-tema/alternador-tema';
 
 interface Credenciais {
   email: string;
@@ -26,7 +25,6 @@ interface Credenciais {
     FormField,
     AjudaContextual,
     Alerta,
-    AlternadorTema,
     LucideCircleAlert,
     LucideEye,
     LucideEyeOff,

@@ -54,7 +54,7 @@ async function conferirAusenciaDePersistencia(pagina: Page): Promise<void> {
 test('login entre origens distintas mantém a sessão somente em memória', async ({ page }) => {
   const token = await entrar(page, admin.email, admin.senha);
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Administrador');
+  await expect(page.getByText(/Olá, .*Administrador/)).toBeVisible();
   await expect(
     page.getByRole('list', { name: 'Perfis do funcionário' }).getByText('Administrador'),
   ).toBeVisible();
@@ -183,4 +183,29 @@ test('login pode ser concluído somente por teclado', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+});
+
+test('alterna o tema, preserva apenas a preferência e abre tooltip pelo teclado', async ({
+  page,
+}) => {
+  await entrar(page, admin.email, admin.senha);
+
+  const temaInicial = await page.locator('html').getAttribute('data-tema');
+  await page.getByRole('button', { name: /tema/i }).click();
+  const temaAlternado = await page.locator('html').getAttribute('data-tema');
+  expect(temaAlternado).not.toBe(temaInicial);
+
+  await page.getByRole('link', { name: 'Check-in' }).click();
+  const ajuda = page.getByRole('button', { name: 'Como funciona a entrada' });
+  await ajuda.focus();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+
+  const preferencia = await page.evaluate(() => ({ ...localStorage }));
+  expect(Object.keys(preferencia)).toEqual(['estacionamento.tema']);
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('html')).toHaveAttribute('data-tema', temaAlternado!);
 });

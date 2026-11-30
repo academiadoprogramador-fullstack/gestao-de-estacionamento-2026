@@ -2,25 +2,23 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideArrowLeft, LucideShieldAlert } from '@lucide/angular';
 import { SessaoService } from '../../../core/sessao/sessao.service';
+import { Alerta } from '../../../shared/alerta/alerta';
 
 @Component({
   selector: 'app-forbidden',
-  imports: [RouterLink, LucideArrowLeft, LucideShieldAlert],
+  imports: [RouterLink, Alerta, LucideArrowLeft, LucideShieldAlert],
   template: `
-    <main class="mx-auto flex w-full max-w-xl flex-col items-center px-4 py-16 text-center">
-      <svg lucideShieldAlert class="h-14 w-14 text-amber-400" aria-hidden="true"></svg>
-      <h1 class="mt-4 text-2xl font-semibold text-white">Acesso negado</h1>
-      <p class="mt-2 text-slate-300">
+    <main class="pagina flex max-w-xl flex-col items-center text-center">
+      <svg lucideShieldAlert class="mt-8 h-14 w-14 text-[var(--alerta)]" aria-hidden="true"></svg>
+      <h1 class="titulo-pagina mt-4">Acesso negado</h1>
+      <app-alerta tipo="atencao" class="mt-4 text-left">
         Seu perfil não permite abrir esta área. A autorização é aplicada pelo servidor; esta
         mensagem não substitui a verificação da API.
-      </p>
-      <p class="mt-2 text-sm text-slate-400">
+      </app-alerta>
+      <p class="mt-3 text-sm text-[var(--texto-suave)]">
         Perfis atuais: {{ sessao.perfis().join(', ') || 'nenhum' }}
       </p>
-      <a
-        routerLink="/dashboard"
-        class="mt-6 inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-      >
+      <a routerLink="/dashboard" class="botao botao-secundario mt-6">
         <svg lucideArrowLeft class="h-4 w-4" aria-hidden="true"></svg>
         Voltar à área de trabalho
       </a>

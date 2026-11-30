@@ -1,28 +1,34 @@
-<main
-  class="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-slate-100"
->
+<main class="flex min-h-screen items-center justify-center bg-[var(--fundo)] px-4 py-10">
   <section
-    class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl shadow-black/40 sm:p-8"
+    class="cartao w-full max-w-md p-6 shadow-2xl sm:p-8"
     aria-labelledby="titulo-login"
   >
+    <div class="mb-5 flex justify-end">
+      <app-alternador-tema />
+    </div>
+
     <div class="mb-6 flex items-center gap-3">
-      <svg lucideParkingSquare class="h-9 w-9 text-sky-400" aria-hidden="true"></svg>
+      <svg lucideParkingSquare class="h-9 w-9 text-[var(--marca)]" aria-hidden="true"></svg>
       <div>
-        <p class="text-xs font-semibold tracking-widest text-sky-400 uppercase">
-          Gestão de Estacionamento
-        </p>
-        <h1 id="titulo-login" class="text-2xl font-semibold text-white">Entrar</h1>
+        <p class="olho">Gestão de Estacionamento</p>
+        <div class="flex items-center gap-2">
+          <h1 id="titulo-login" class="titulo-pagina">Entrar</h1>
+          <app-ajuda-contextual rotulo="Como funciona a sessão" titulo="Sessão">
+            <ul>
+              <li>A sessão fica somente na memória do navegador.</li>
+              <li>Recarregar ou fechar a página exige novo login.</li>
+              <li>Depois de 8 horas, é necessário entrar novamente.</li>
+            </ul>
+          </app-ajuda-contextual>
+        </div>
       </div>
     </div>
 
     @if (avisoRevogacaoNaoConfirmada()) {
-      <p
-        class="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200"
-        role="status"
-      >
+      <app-alerta tipo="atencao" class="mb-4">
         A revogação remota da sessão anterior não pôde ser confirmada. Se o servidor voltar a
         responder, encerre a sessão novamente por segurança.
-      </p>
+      </app-alerta>
     }
 
     @if (resumoVisivel() && formulario().invalid()) {
@@ -31,35 +37,30 @@
         tabindex="-1"
         role="alert"
         aria-live="assertive"
-        class="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+        class="alerta alerta-perigo mb-4 focus:outline-none"
       >
-        <p class="flex items-center gap-2 font-medium">
-          <svg lucideCircleAlert class="h-4 w-4" aria-hidden="true"></svg>
-          Corrija os campos destacados antes de continuar.
-        </p>
-        <ul class="mt-2 list-disc pl-6">
-          @if (formulario.email().invalid()) {
-            <li>{{ formulario.email().errors()[0]?.message }}</li>
-          }
-          @if (formulario.senha().invalid()) {
-            <li>{{ formulario.senha().errors()[0]?.message }}</li>
-          }
-        </ul>
+        <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+        <div>
+          <p class="font-medium">Corrija os campos destacados antes de continuar.</p>
+          <ul class="mt-2 list-disc pl-6">
+            @if (formulario.email().invalid()) {
+              <li>{{ formulario.email().errors()[0]?.message }}</li>
+            }
+            @if (formulario.senha().invalid()) {
+              <li>{{ formulario.senha().errors()[0]?.message }}</li>
+            }
+          </ul>
+        </div>
       </div>
     }
 
     @if (erro(); as mensagem) {
-      <p
-        class="mb-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100"
-        role="alert"
-      >
-        {{ mensagem }}
-      </p>
+      <app-alerta tipo="perigo" class="mb-4">{{ mensagem }}</app-alerta>
     }
 
-    <form class="space-y-5" (submit)="entrar($event)" novalidate>
-      <div>
-        <label for="email" class="mb-1 block text-sm font-medium text-slate-200">E-mail</label>
+    <form class="grid gap-4" (submit)="entrar($event)" novalidate>
+      <div class="campo">
+        <label for="email">E-mail</label>
         <input
           id="email"
           type="email"
@@ -70,18 +71,17 @@
           [attr.aria-describedby]="
             formulario.email().touched() && formulario.email().invalid() ? 'erro-email' : null
           "
-          class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           placeholder="nome@exemplo.test"
         />
         @if (formulario.email().touched() && formulario.email().invalid()) {
-          <p id="erro-email" class="mt-1 text-sm text-rose-300">
+          <p id="erro-email" class="erro">
             {{ formulario.email().errors()[0]?.message }}
           </p>
         }
       </div>
 
-      <div>
-        <label for="senha" class="mb-1 block text-sm font-medium text-slate-200">Senha</label>
+      <div class="campo">
+        <label for="senha">Senha</label>
         <div class="relative">
           <input
             id="senha"
@@ -92,11 +92,11 @@
             [attr.aria-describedby]="
               formulario.senha().touched() && formulario.senha().invalid() ? 'erro-senha' : null
             "
-            class="w-full rounded-lg border border-slate-700 bg-slate-950 py-2 pr-12 pl-3 text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            class="pr-12"
           />
           <button
             type="button"
-            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-[var(--texto-suave)] hover:text-[var(--marca-forte)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--foco)]"
             [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
             [attr.aria-pressed]="mostrarSenha()"
             (click)="alternarSenha()"
@@ -109,19 +109,15 @@
           </button>
         </div>
         @if (formulario.senha().touched() && formulario.senha().invalid()) {
-          <p id="erro-senha" class="mt-1 text-sm text-rose-300">
+          <p id="erro-senha" class="erro">
             {{ formulario.senha().errors()[0]?.message }}
           </p>
         }
       </div>
 
-      <button
-        type="submit"
-        [disabled]="enviando()"
-        class="flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 transition hover:bg-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <button type="submit" [disabled]="enviando()" class="botao botao-primario w-full">
         @if (enviando()) {
-          <svg lucideLoaderCircle class="h-5 w-5 animate-spin" aria-hidden="true"></svg>
+          <svg lucideLoaderCircle class="girando h-5 w-5" aria-hidden="true"></svg>
           Entrando…
         } @else {
           <svg lucideLogIn class="h-5 w-5" aria-hidden="true"></svg>
@@ -129,10 +125,5 @@
         }
       </button>
     </form>
-
-    <p class="mt-6 flex items-start gap-2 text-xs text-slate-400">
-      <svg lucideKeyRound class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true"></svg>
-      A sessão fica somente na memória do navegador. Recarregar a página exige novo login.
-    </p>
   </section>
 </main>

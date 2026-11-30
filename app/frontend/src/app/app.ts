@@ -11,6 +11,7 @@ import {
   LucideUsers,
 } from '@lucide/angular';
 import { ComandoPendenteService } from './core/comando/comando-pendente.service';
+import { AlternadorTema } from './shared/alternador-tema/alternador-tema';
 import { SessaoService } from './core/sessao/sessao.service';
 
 @Component({
@@ -27,6 +28,7 @@ import { SessaoService } from './core/sessao/sessao.service';
     LucideReceipt,
     LucideSquareParking,
     LucideUsers,
+    AlternadorTema,
   ],
   templateUrl: './app.html',
 })

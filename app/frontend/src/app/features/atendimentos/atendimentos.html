@@ -1,31 +1,28 @@
-<main class="mx-auto w-full max-w-6xl px-4 py-8 text-slate-100">
-  <header class="mb-6 flex items-center gap-3">
-    <svg lucideClipboardList class="h-8 w-8 text-sky-400" aria-hidden="true"></svg>
-    <div>
-      <p class="text-xs font-semibold tracking-widest text-sky-400 uppercase">Operação</p>
-      <h1 class="text-2xl font-semibold text-white">Atendimentos</h1>
-      <p class="mt-1 text-sm text-slate-400">
-        Busca exata por placa ou identificador. Documento e vistoria exigem leitura explícita e
-        auditada.
-      </p>
-    </div>
-  </header>
-
-  <section
-    class="mb-6 rounded-xl border border-slate-800 bg-slate-900/70 p-4"
-    aria-labelledby="titulo-busca"
+<main class="pagina">
+  <app-cabecalho-pagina
+    titulo="Atendimentos"
+    olho="Operação"
+    contexto="Localize um veículo em aberto e consulte o detalhe permitido ao seu perfil."
   >
-    <h2
-      id="titulo-busca"
-      class="mb-3 flex items-center gap-2 text-sm font-semibold tracking-wide text-slate-300 uppercase"
-    >
-      <svg lucideSearch class="h-4 w-4 text-sky-400" aria-hidden="true"></svg>
-      Buscar atendimento
-    </h2>
+    <app-ajuda-contextual rotulo="Como funciona a busca de atendimentos" titulo="Busca de atendimentos" ajuda>
+      <ul>
+        <li>A lista de atendimentos em aberto é carregada automaticamente.</li>
+        <li>A busca exata por placa ou identificador é opcional e pode ser limpa.</li>
+        <li>Documento, vistoria e histórico financeiro exigem leitura explícita e registrada.</li>
+      </ul>
+    </app-ajuda-contextual>
+  </app-cabecalho-pagina>
 
-    <form (submit)="buscar($event)" novalidate>
+  <section class="cartao mb-5" aria-labelledby="titulo-busca">
+    <div class="cartao-cabecalho">
+      <div>
+        <h2 id="titulo-busca">Buscar atendimento</h2>
+        <p>Use um critério por vez.</p>
+      </div>
+    </div>
+    <form class="cartao-corpo" (submit)="buscar($event)" novalidate>
       <fieldset class="mb-3">
-        <legend class="mb-2 text-sm text-slate-200">Critério (exatamente um)</legend>
+        <legend class="mb-2 text-sm font-semibold">Critério</legend>
         <div class="flex flex-wrap gap-4 text-sm">
           <label class="flex items-center gap-2">
             <input
@@ -34,7 +31,6 @@
               value="placa"
               [checked]="tipoBusca() === 'placa'"
               (change)="selecionarTipo('placa')"
-              class="h-4 w-4 text-sky-500 focus:ring-sky-400"
             />
             Placa
           </label>
@@ -45,144 +41,121 @@
               value="identificador"
               [checked]="tipoBusca() === 'identificador'"
               (change)="selecionarTipo('identificador')"
-              class="h-4 w-4 text-sky-500 focus:ring-sky-400"
             />
             Identificador
           </label>
         </div>
       </fieldset>
 
-      <div class="flex flex-wrap items-end gap-3">
-        <div>
-          <label for="termo-busca" class="mb-1 block text-sm text-slate-200">
+      <div class="linha-campos">
+        <div class="campo">
+          <label for="termo-busca">
             {{ tipoBusca() === 'placa' ? 'Placa' : 'Identificador' }}
           </label>
           <input
             id="termo-busca"
             type="text"
+            class="mono"
             [value]="termo()"
             (input)="termo.set($any($event.target).value)"
             [attr.placeholder]="tipoBusca() === 'placa' ? 'ABC1D23' : 'AT-2026-000001'"
-            class="w-64 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-slate-100 focus:border-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           />
         </div>
-        <button
-          type="submit"
-          [disabled]="buscando()"
-          class="flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2 font-semibold text-slate-950 transition hover:bg-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-60"
-        >
-          @if (buscando()) {
-            <svg lucideLoaderCircle class="h-4 w-4 animate-spin" aria-hidden="true"></svg>
-            Buscando…
-          } @else {
-            Buscar
+        <div class="flex items-end gap-2">
+          <button type="submit" [disabled]="buscando()" class="botao botao-primario">
+            @if (buscando()) {
+              <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
+              Buscando…
+            } @else {
+              <svg lucideSearch class="h-4 w-4" aria-hidden="true"></svg>
+              Buscar
+            }
+          </button>
+          @if (buscou()) {
+            <button type="button" (click)="limparBusca()" class="botao botao-secundario">
+              Limpar busca
+            </button>
           }
-        </button>
+        </div>
       </div>
+
+      @if (erroBusca(); as mensagem) {
+        <app-alerta tipo="perigo" class="mt-3">{{ mensagem }}</app-alerta>
+      }
     </form>
-
-    <p class="mt-2 text-xs text-slate-400">
-      A lista de atendimentos em aberto é carregada automaticamente. A busca exata por placa ou
-      identificador é opcional e pode ser limpa para voltar à lista.
-    </p>
-
-    @if (erroBusca(); as mensagem) {
-      <p
-        class="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100"
-        role="alert"
-      >
-        {{ mensagem }}
-      </p>
-    }
   </section>
 
-  <div class="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-    <section
-      class="rounded-xl border border-slate-800 bg-slate-900/70"
-      aria-labelledby="titulo-resultados"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
-        <h2
-          id="titulo-resultados"
-          class="text-sm font-semibold tracking-wide text-slate-300 uppercase"
-        >
-          {{ buscou() ? 'Resultados da busca' : 'Atendimentos em aberto' }}
-        </h2>
-        @if (buscou()) {
-          <button
-            type="button"
-            (click)="limparBusca()"
-            class="rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-          >
-            Limpar busca
-          </button>
-        }
+  <div class="grade grade-2">
+    <section class="cartao" aria-labelledby="titulo-resultados">
+      <div class="cartao-cabecalho">
+        <div>
+          <h2 id="titulo-resultados">
+            {{ buscou() ? 'Resultados da busca' : 'Atendimentos em aberto' }}
+          </h2>
+          <p>{{ totalExibido() }} atendimento(s) encontrado(s).</p>
+        </div>
       </div>
 
       @if (carregandoExibido()) {
-        <p class="flex items-center gap-2 p-4 text-sm text-slate-300" role="status">
-          <svg lucideLoaderCircle class="h-4 w-4 animate-spin" aria-hidden="true"></svg>
+        <p class="carregando p-4" role="status">
+          <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
           {{ buscou() ? 'Consultando busca…' : 'Carregando atendimentos em aberto…' }}
         </p>
       } @else if (erroExibido(); as mensagem) {
-        <p
-          class="m-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100"
-          role="alert"
-        >
-          {{ mensagem }}
-        </p>
+        <div class="p-4">
+          <app-alerta tipo="perigo">{{ mensagem }}</app-alerta>
+        </div>
       } @else if (itensExibidos().length === 0) {
-        <p class="p-4 text-sm text-slate-400" role="status">
-          {{
+        <app-estado-vazio
+          [titulo]="
             buscou()
-              ? 'Nenhum atendimento encontrado para o critério informado.'
-              : 'Nenhum atendimento em aberto na unidade.'
-          }}
-        </p>
+              ? 'Nenhum atendimento encontrado'
+              : 'Nenhum atendimento em aberto'
+          "
+          [descricao]="
+            buscou()
+              ? 'Revise o critério informado e tente outra busca.'
+              : 'Registre uma entrada para iniciar um atendimento.'
+          "
+        />
       } @else {
-        <ul class="divide-y divide-slate-800/70">
+        <ul class="lista-limpa lista-itens" aria-label="Atendimentos">
           @for (item of itensExibidos(); track item.id) {
-            <li>
+            <li class="p-0">
               <button
                 type="button"
                 (click)="selecionar(item.id)"
                 [attr.aria-current]="selecionado() === item.id ? 'true' : null"
-                class="flex w-full flex-col gap-1 px-4 py-3 text-left transition hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                class="flex w-full flex-col gap-1 px-4 py-3 text-left transition hover:bg-[var(--superficie-2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--foco)]"
               >
                 <span class="flex flex-wrap items-center gap-2">
-                  <span class="font-mono text-sm text-sky-300">{{ item.identificador }}</span>
-                  <span class="text-xs text-slate-400">{{ item.estado }}</span>
-                  <span class="rounded-full bg-slate-700/50 px-2 py-0.5 text-xs text-slate-200">
-                    vaga {{ item.vagaCodigo || '—' }}
-                  </span>
+                  <span class="mono text-[var(--marca-forte)]">{{ item.identificador }}</span>
+                  <span class="text-xs text-[var(--texto-suave)]">{{ item.estado }}</span>
+                  <span class="badge">vaga {{ item.vagaCodigo || '—' }}</span>
                   @if (item.estadoRetirada) {
-                    <span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-300">
-                      Retirada: {{ item.estadoRetirada }}
-                    </span>
+                    <span class="badge badge-atencao">Retirada: {{ item.estadoRetirada }}</span>
                   } @else {
-                    <span class="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                      Sem pedido
-                    </span>
+                    <span class="badge">Sem pedido</span>
                   }
                 </span>
-                <span class="text-sm text-slate-100">{{ item.placa }} · {{ item.modelo }}</span>
-                <span class="text-xs text-slate-400"
-                  >{{ item.titular }} · {{ formatarDataHora(item.entradaUtc) }}</span
-                >
+                <span class="text-sm font-medium">{{ item.placa }} · {{ item.modelo }}</span>
+                <span class="text-xs text-[var(--texto-suave)]">
+                  {{ item.titular }} · {{ formatarDataHora(item.entradaUtc) }}
+                </span>
               </button>
             </li>
           }
         </ul>
 
         <nav
-          class="flex items-center justify-between gap-3 border-t border-slate-800 px-4 py-3 text-sm"
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--borda)] px-4 py-3 text-sm"
           aria-label="Paginação de atendimentos"
         >
           <button
             type="button"
             (click)="irParaPaginaExibida(paginaExibida() - 1)"
             [disabled]="paginaExibida() <= 1"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-200 disabled:opacity-50"
+            class="botao botao-secundario botao-pequeno"
           >
             Anterior
           </button>
@@ -194,7 +167,7 @@
             type="button"
             (click)="irParaPaginaExibida(paginaExibida() + 1)"
             [disabled]="paginaExibida() >= totalPaginasExibidas()"
-            class="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-200 disabled:opacity-50"
+            class="botao botao-secundario botao-pequeno"
           >
             Próxima
           </button>
@@ -202,169 +175,129 @@
       }
     </section>
 
-    <section
-      class="rounded-xl border border-slate-800 bg-slate-900/70"
-      aria-labelledby="titulo-detalhe"
-    >
-      <div class="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
-        <h2
-          id="titulo-detalhe"
-          class="text-sm font-semibold tracking-wide text-slate-300 uppercase"
-        >
-          Detalhe do atendimento
-        </h2>
+    <section class="cartao" aria-labelledby="titulo-detalhe">
+      <div class="cartao-cabecalho">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="titulo-detalhe">Detalhe do atendimento</h2>
+            <app-ajuda-contextual
+              rotulo="Por que preciso pedir a leitura"
+              titulo="Leitura protegida"
+              ajuda
+            >
+              <p>
+                Documento, vistoria e histórico financeiro são protegidos. A consulta exige uma
+                ação explícita e fica registrada com autor e horário.
+              </p>
+            </app-ajuda-contextual>
+          </div>
+          @if (selecionado()) {
+            <p class="mono">{{ detalhe()?.identificador }}</p>
+          } @else {
+            <p>Selecione um atendimento na lista.</p>
+          }
+        </div>
         @if (selecionado()) {
           <button
             type="button"
             (click)="fechar()"
-            class="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            class="botao botao-secundario botao-pequeno"
           >
-            <svg lucideX class="h-3.5 w-3.5" aria-hidden="true"></svg>
+            <svg lucideX class="h-4 w-4" aria-hidden="true"></svg>
             Fechar
           </button>
         }
       </div>
 
       @if (!selecionado()) {
-        <p class="p-4 text-sm text-slate-400">
-          Selecione um resultado para ver detalhe e histórico.
-        </p>
+        <app-estado-vazio
+          titulo="Nenhum atendimento selecionado"
+          descricao="Escolha um item da lista para consultar o detalhe e o histórico."
+        />
       } @else if (carregandoDetalhe()) {
-        <p class="flex items-center gap-2 p-4 text-sm text-slate-300" role="status">
-          <svg lucideLoaderCircle class="h-4 w-4 animate-spin" aria-hidden="true"></svg>
+        <p class="carregando p-4" role="status">
+          <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
           Carregando detalhe…
         </p>
       } @else if (erroDetalhe(); as mensagem) {
-        <p
-          class="m-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100"
-          role="alert"
-        >
-          {{ mensagem }}
-        </p>
+        <div class="p-4">
+          <app-alerta tipo="perigo">{{ mensagem }}</app-alerta>
+        </div>
       } @else if (detalhe(); as item) {
-        <div class="space-y-4 p-4">
+        <div class="cartao-corpo grid gap-4">
           <div class="flex flex-wrap items-center gap-3">
-            <p class="font-mono text-lg text-white select-all">
+            <p class="mono m-0 text-lg font-semibold select-all">
               <span class="sr-only">Identificador público: </span>{{ item.identificador }}
             </p>
             <button
               type="button"
               (click)="copiarIdentificador(item.identificador)"
-              class="inline-flex items-center gap-1.5 rounded-md border border-slate-700 px-2 py-1 text-xs text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+              class="botao botao-secundario botao-pequeno"
             >
-              <svg lucideCopy class="h-3.5 w-3.5" aria-hidden="true"></svg>
+              <svg lucideCopy class="h-4 w-4" aria-hidden="true"></svg>
               Copiar
             </button>
           </div>
 
           @if (mensagemCopia(); as mensagem) {
-            <p class="text-sm text-slate-300" role="status">{{ mensagem }}</p>
+            <p class="m-0 text-sm text-[var(--texto-suave)]" role="status">{{ mensagem }}</p>
           }
 
-          <dl class="grid gap-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt class="text-slate-400">Placa</dt>
-              <dd class="font-mono">{{ item.placa }}</dd>
-            </div>
-            <div>
-              <dt class="text-slate-400">Modelo</dt>
-              <dd>{{ item.modelo }}</dd>
-            </div>
-            <div>
-              <dt class="text-slate-400">Titular</dt>
-              <dd>{{ item.titular }}</dd>
-            </div>
-            <div>
-              <dt class="text-slate-400">Estado</dt>
-              <dd>{{ item.estado }}</dd>
-            </div>
-            <div>
-              <dt class="text-slate-400">Vaga</dt>
-              <dd class="font-mono">{{ item.vagaCodigo || '—' }}</dd>
-            </div>
-            <div>
-              <dt class="text-slate-400">Entrada</dt>
-              <dd>{{ formatarDataHora(item.entradaUtc) }}</dd>
-            </div>
+          <dl class="metricas">
+            <div class="metrica"><dt>Placa</dt><dd class="mono text-base">{{ item.placa }}</dd></div>
+            <div class="metrica"><dt>Modelo</dt><dd class="text-base">{{ item.modelo }}</dd></div>
+            <div class="metrica"><dt>Titular</dt><dd class="text-base">{{ item.titular }}</dd></div>
+            <div class="metrica"><dt>Estado</dt><dd class="text-base">{{ item.estado }}</dd></div>
+            <div class="metrica"><dt>Vaga</dt><dd class="mono text-base">{{ item.vagaCodigo || '—' }}</dd></div>
+            <div class="metrica"><dt>Entrada</dt><dd class="text-base">{{ formatarDataHora(item.entradaUtc) }}</dd></div>
           </dl>
 
           @if (item.retirada?.pedidoId; as pedidoId) {
-            <a
-              [routerLink]="['/delivery', pedidoId]"
-              class="inline-block rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-100 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-            >
+            <a [routerLink]="['/delivery', pedidoId]" class="botao botao-secundario w-fit">
               Abrir operação de entrega
             </a>
           }
 
           @if (item.entrega; as entrega) {
-            <section
-              class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3"
-              aria-labelledby="titulo-entrega-atendimento"
-            >
-              <h3
-                id="titulo-entrega-atendimento"
-                class="text-xs font-semibold tracking-wide text-emerald-200 uppercase"
-              >
-                Entrega e liberação dessa visita
-              </h3>
-              <dl class="mt-1 grid gap-1 text-sm text-emerald-50 sm:grid-cols-2">
-                <div>
-                  <dt class="text-xs text-emerald-200/80">Entrega</dt>
-                  <dd class="font-mono">{{ entrega.entregaId }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-emerald-200/80">Responsável</dt>
-                  <dd>{{ entrega.responsavel }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-emerald-200/80">Entregue em</dt>
-                  <dd>{{ formatarDataHora(entrega.entregueEmUtc) }}</dd>
-                </div>
-                <div>
-                  <dt class="text-xs text-emerald-200/80">Vaga liberada nesta visita</dt>
-                  <dd class="font-mono">
-                    {{ entrega.vagaCodigo }} · {{ formatarDataHora(entrega.liberadaEmUtc) }}
-                  </dd>
-                </div>
-              </dl>
-              <p class="mt-1 text-xs text-emerald-200/80">
-                Liberação histórica da visita; não representa a disponibilidade corrente da vaga.
-              </p>
+            <section class="alerta alerta-sucesso" aria-labelledby="titulo-entrega-atendimento">
+              <div>
+                <h3 id="titulo-entrega-atendimento" class="m-0 text-sm font-semibold">
+                  Entrega e liberação dessa visita
+                </h3>
+                <p class="mt-1 text-sm">
+                  <span class="mono">{{ entrega.entregaId }}</span> ·
+                  {{ entrega.responsavel }} · {{ formatarDataHora(entrega.entregueEmUtc) }} ·
+                  vaga {{ entrega.vagaCodigo }} liberada em
+                  {{ formatarDataHora(entrega.liberadaEmUtc) }}
+                </p>
+                <p class="mt-1 text-xs text-[var(--texto-suave)]">
+                  Liberação histórica da visita; consulte a disponibilidade atual na tela de vagas.
+                </p>
+              </div>
             </section>
           }
 
           @if (item.tarifaValorSnapshot !== undefined) {
-            <section
-              class="rounded-lg border border-slate-800 bg-slate-950/40 p-3"
-              aria-labelledby="titulo-tarifa-snapshot"
-            >
-              <h3
-                id="titulo-tarifa-snapshot"
-                class="text-xs font-semibold tracking-wide text-slate-400 uppercase"
-              >
-                Tarifa capturada na entrada
-              </h3>
-              <p class="mt-1 text-sm">
-                Versão {{ item.tarifaVersao }} · {{ formatarValor(item.tarifaValorSnapshot) }}
-              </p>
-            </section>
+            <p class="m-0 text-sm text-[var(--texto-suave)]">
+              Tarifa da entrada: versão {{ item.tarifaVersao }} ·
+              <strong class="text-[var(--texto)]">{{ formatarValor(item.tarifaValorSnapshot) }}</strong>
+            </p>
           }
 
           <section aria-labelledby="titulo-leituras">
-            <h3
-              id="titulo-leituras"
-              class="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase"
-            >
-              Leituras explícitas e auditadas
-            </h3>
+            <div class="mb-2 flex items-center gap-2">
+              <h3 id="titulo-leituras" class="m-0 text-sm font-semibold">Leituras protegidas</h3>
+              <app-ajuda-contextual rotulo="Como funcionam as leituras protegidas" titulo="Leituras protegidas" ajuda>
+                <p>Cada leitura é solicitada por ação explícita e registrada na auditoria antes de exibir o conteúdo.</p>
+              </app-ajuda-contextual>
+            </div>
             <div class="flex flex-wrap gap-2">
               @if (ehOperador()) {
                 <button
                   type="button"
                   (click)="ler('documento')"
                   [disabled]="lendo() !== null"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                  class="botao botao-secundario"
                 >
                   <svg lucideFileText class="h-4 w-4" aria-hidden="true"></svg>
                   {{ lendo() === 'documento' ? 'Lendo documento…' : 'Ler documento' }}
@@ -374,7 +307,7 @@
                 type="button"
                 (click)="ler('vistoria')"
                 [disabled]="lendo() !== null"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                class="botao botao-secundario"
               >
                 <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
                 {{ lendo() === 'vistoria' ? 'Lendo vistoria…' : 'Ler vistoria de entrada' }}
@@ -384,7 +317,7 @@
                   type="button"
                   (click)="ler('vistoria-saida')"
                   [disabled]="lendo() !== null"
-                  class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 transition hover:border-sky-400 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:opacity-60"
+                  class="botao botao-secundario"
                 >
                   <svg lucideEye class="h-4 w-4" aria-hidden="true"></svg>
                   {{
@@ -397,17 +330,12 @@
             </div>
 
             @if (erroLeitura(); as mensagem) {
-              <p
-                class="mt-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-100"
-                role="alert"
-              >
-                {{ mensagem }}
-              </p>
+              <app-alerta tipo="perigo" class="mt-2">{{ mensagem }}</app-alerta>
             }
 
             @if (leitura(); as conteudo) {
-              <div class="mt-2 rounded-lg border border-slate-800 bg-slate-950/40 p-3">
-                <h4 class="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+              <div class="mt-2 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3">
+                <h4 class="m-0 text-sm font-semibold">
                   {{
                     conteudo.tipo === 'documento'
                       ? 'Documento do titular'
@@ -416,10 +344,8 @@
                         : 'Vistoria de saída'
                   }}
                 </h4>
-                <p class="mt-1 text-sm whitespace-pre-wrap text-slate-100 select-all">
-                  {{ conteudo.conteudo }}
-                </p>
-                <p class="mt-1 text-xs text-slate-500">
+                <p class="mt-1 text-sm whitespace-pre-wrap select-all">{{ conteudo.conteudo }}</p>
+                <p class="mt-1 text-xs text-[var(--texto-fraco)]">
                   Leitura registrada na auditoria antes da exibição.
                 </p>
               </div>
@@ -453,24 +379,22 @@
           }
 
           <section aria-labelledby="titulo-historico">
-            <h3
-              id="titulo-historico"
-              class="mb-2 text-xs font-semibold tracking-wide text-slate-400 uppercase"
-            >
-              Histórico
-            </h3>
+            <h3 id="titulo-historico" class="m-0 mb-2 text-sm font-semibold">Histórico</h3>
             @if (historico().length === 0) {
-              <p class="text-sm text-slate-400">Sem eventos visíveis para o seu perfil.</p>
+              <app-estado-vazio
+                titulo="Sem eventos visíveis"
+                descricao="O histórico respeita o seu perfil de acesso."
+              />
             } @else {
-              <ol class="space-y-1 text-sm">
+              <ol class="grid gap-2 text-sm">
                 @for (evento of historico(); track evento.ocorridoEmUtc + evento.tipo) {
                   <li
-                    class="flex flex-wrap justify-between gap-2 rounded-md border border-slate-800 px-3 py-1.5"
+                    class="flex flex-wrap justify-between gap-2 rounded-lg border border-[var(--borda)] px-3 py-2"
                   >
-                    <span class="text-slate-100">{{ evento.tipo }}</span>
-                    <span class="text-xs text-slate-400">{{
-                      formatarDataHora(evento.ocorridoEmUtc)
-                    }}</span>
+                    <span>{{ evento.tipo }}</span>
+                    <span class="text-xs text-[var(--texto-suave)]">
+                      {{ formatarDataHora(evento.ocorridoEmUtc) }}
+                    </span>
                   </li>
                 }
               </ol>

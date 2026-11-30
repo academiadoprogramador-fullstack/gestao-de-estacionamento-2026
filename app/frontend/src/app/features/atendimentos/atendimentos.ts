@@ -4,7 +4,6 @@ import { RouterLink } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
 import { Subject, firstValueFrom } from 'rxjs';
 import {
-  LucideClipboardList,
   LucideCopy,
   LucideEye,
   LucideFileText,
@@ -18,6 +17,10 @@ import { SessaoService } from '../../core/sessao/sessao.service';
 import { CoordenadorComandoService } from '../check-in/coordenador-comando';
 import { FotosVistoria } from '../../shared/fotos-vistoria/fotos-vistoria';
 import { ResumoFotosVistoria } from '../../shared/fotos-vistoria/fotos-vistoria.tipos';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 import { formatarDataHora, formatarValor } from '../../shared/formato';
 
 interface AtendimentoLista {
@@ -71,7 +74,10 @@ type TipoLeitura = 'documento' | 'vistoria' | 'vistoria-saida';
   imports: [
     RouterLink,
     FotosVistoria,
-    LucideClipboardList,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCopy,
     LucideEye,
     LucideFileText,

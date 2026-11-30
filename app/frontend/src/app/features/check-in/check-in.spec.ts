@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { CheckIn } from './check-in';
 import { aguardarAtualizacao } from '../../testing/aguardar';
 
@@ -9,7 +10,7 @@ const paginaVazia = { items: [], page: 1, pageSize: 20, total: 0 };
 function configurar() {
   TestBed.configureTestingModule({
     imports: [CheckIn],
-    providers: [provideHttpClient(), provideHttpClientTesting()],
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
   });
 
   return TestBed.inject(HttpTestingController);

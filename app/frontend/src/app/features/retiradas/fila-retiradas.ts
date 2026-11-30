@@ -2,15 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import {
-  LucideCircleAlert,
-  LucideClipboardList,
-  LucideLoaderCircle,
-  LucideRefreshCw,
-} from '@lucide/angular';
+import { LucideLoaderCircle, LucideRefreshCw } from '@lucide/angular';
 import { ambiente } from '../../../environments/environment';
 import { codigoDoErro, mensagemDoErro } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 import { formatarDataHora, formatarValor } from '../../shared/formato';
 import { PollingRetiradasService } from './polling-retiradas.service';
 import { RetiradasApiService } from './retiradas.service';
@@ -22,8 +21,10 @@ type FiltroEstado = '' | 'aguardando' | 'em busca' | 'entregue';
   selector: 'app-fila-retiradas',
   imports: [
     RouterLink,
-    LucideCircleAlert,
-    LucideClipboardList,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideLoaderCircle,
     LucideRefreshCw,
   ],

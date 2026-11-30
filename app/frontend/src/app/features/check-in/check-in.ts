@@ -12,9 +12,8 @@ import {
 } from '@angular/core';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import {
-  LucideCalendarClock,
-  LucideCheck,
   LucideCircleAlert,
   LucideClipboard,
   LucideCopy,
@@ -25,6 +24,10 @@ import {
 import { urlApi } from '../../../environments/environment';
 import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { formatarDataHora } from '../../shared/formato';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 import { CoordenadorComandoService } from './coordenador-comando';
 
 interface VagaOpcao {
@@ -84,8 +87,11 @@ const MODELO_INICIAL: ModeloEntrada = {
   selector: 'app-check-in',
   imports: [
     FormField,
-    LucideCalendarClock,
-    LucideCheck,
+    RouterLink,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCircleAlert,
     LucideClipboard,
     LucideCopy,

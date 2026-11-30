@@ -48,10 +48,22 @@ Ambiente: Linux x86-64, Node 26.13.1, npm 12.2.2, Chromium do Playwright 1.65.1.
 | Verificação | Comando | Resultado |
 | --- | --- | --- |
 | Build da SPA | `npm run build` | Sucesso; bundle inicial 422,61 kB e CSS 28,90 kB. |
-| Vitest | `npm test -- --run` | **97 aprovados** em 21 arquivos, incluindo tema, ajuda contextual, shell e telas migradas. |
+| Vitest | `npm test -- --run` | **99 aprovados** em 21 arquivos, incluindo tema, ajuda contextual, shell e telas migradas. |
 | Playwright do refinamento | `E2E_SPA_URL=http://127.0.0.1:4200 npx playwright test e2e/refino-visual.spec.ts` | **2 aprovados**: tema/tooltip/320 px e login + tooltip somente por teclado. |
-| Listagem Playwright completa | `npx playwright test --list` | **26 testes** reconhecidos em 6 arquivos. |
-| OpenSpec | `openspec validate --all --strict` | **19 itens aprovados, 0 falhas**. |
+| Playwright do alinhamento | `E2E_SPA_URL=http://127.0.0.1:4200 npx playwright test e2e/alinhamento-campos.spec.ts` | **2 aprovados**: ações alinhadas ao controle em todas as telas, inclusive após validação, e coluna única em 420 px. |
+| Listagem Playwright completa | `npx playwright test --list` | **29 testes** reconhecidos em 8 arquivos. |
+| OpenSpec | `openspec validate --all --strict` | **20 itens aprovados, 0 falhas**. |
+
+### 3.1. Correção do alinhamento de ações com validação (30/11/2026)
+
+A primeira entrega alinhava o botão ao rodapé do campo. Quando a validação acrescentava uma mensagem `.erro` abaixo do controle, o rodapé do campo descia e o botão acompanhava, quebrando o alinhamento horizontal. A correção em `src/styles.css`:
+
+- alinha `.linha-campos > .campo-acao` à linha do controle (rótulo de 13 px com entrelinha de 1,5 + 5 px de espaçamento), independentemente da mensagem de erro;
+- remove o deslocamento quando a grade colapsa em uma coluna, usando `container-type: inline-size` e `@container (max-width: 391px)`;
+- preserva `.campo-acao` fora de `.linha-campos` (por exemplo, a leitura do documento no pedido de retirada) sem deslocamento adicional;
+- cobre vagas, tarifas, atendimentos, fila de retiradas, pedido de retirada e caixa.
+
+O teste `e2e/alinhamento-campos.spec.ts` mede o topo do controle e do primeiro botão em 1280 px, confirma a mensagem de erro de vagas e tarifas e verifica a ausência de sobreposição em 420 px.
 
 ## 4. Contraste
 
@@ -92,7 +104,7 @@ Todos os pares de texto ficaram acima de 4,5:1 e as bordas de controles acima de
 
 ## 7. Limitações e pendências
 
-- A suíte Playwright completa depende de `E2E_*`, banco e API locais; nesta execução foram feitos a listagem dos 26 testes, os dois testes isolados de tema/tooltip/teclado/320 px e a inspeção visual com API interceptada. As jornadas completas devem ser executadas no ambiente de integração antes do merge; a tarefa 6.2 da mudança permanece pendente por essa dependência.
+- A suíte Playwright completa depende de `E2E_*`, banco e API locais; nesta execução foram feitos a listagem dos 29 testes, os testes isolados de tema/tooltip/teclado/320 px, alinhamento de campos e vistorias, além da inspeção visual com API interceptada. As jornadas completas devem ser executadas no ambiente de integração antes do merge; a tarefa 6.2 da mudança permanece pendente por essa dependência.
 - A revisão manual com tecnologia assistiva e a declaração de conformidade WCAG 2.2 AA não foram executadas nesta evidência; o alvo permanece, sem declaração de conformidade.
 - Não houve alteração de API, migrations, R2, Azure, CI ou publicação.
 - O item de archive da mudança permanece para depois da revisão, aprovação e execução das verificações exigidas no PR.

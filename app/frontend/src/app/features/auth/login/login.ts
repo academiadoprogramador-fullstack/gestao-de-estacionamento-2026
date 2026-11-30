@@ -5,13 +5,15 @@ import {
   LucideCircleAlert,
   LucideEye,
   LucideEyeOff,
-  LucideKeyRound,
   LucideLoaderCircle,
   LucideLogIn,
   LucideParkingSquare,
 } from '@lucide/angular';
 import { mensagemDeFalha } from '../../../core/http/erro-api';
 import { SessaoService } from '../../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../../shared/alerta/alerta';
+import { AlternadorTema } from '../../../shared/alternador-tema/alternador-tema';
 
 interface Credenciais {
   email: string;
@@ -22,10 +24,12 @@ interface Credenciais {
   selector: 'app-login',
   imports: [
     FormField,
+    AjudaContextual,
+    Alerta,
+    AlternadorTema,
     LucideCircleAlert,
     LucideEye,
     LucideEyeOff,
-    LucideKeyRound,
     LucideLoaderCircle,
     LucideLogIn,
     LucideParkingSquare,

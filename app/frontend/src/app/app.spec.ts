@@ -43,4 +43,26 @@ describe('App', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Funcionário Sintético');
   });
+
+  it('agrupa a navegação e oferece alternância de tema ao administrador', async () => {
+    const sessao = TestBed.inject(SessaoService);
+    (sessao as unknown as { estadoInterno: { set: (valor: unknown) => void } }).estadoInterno.set({
+      funcionario: {
+        id: '00000000-0000-0000-0000-000000000001',
+        nome: 'Administradora Sintética',
+        email: 'admin@example.test',
+        perfis: ['Administrador'],
+      },
+      expiraSessaoEmUtc: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const texto = elemento.textContent ?? '';
+
+    expect(texto).toContain('Operação');
+    expect(texto).toContain('Administração');
+    expect(elemento.querySelector('button[aria-label*="tema"]')).not.toBeNull();
+  });
 });

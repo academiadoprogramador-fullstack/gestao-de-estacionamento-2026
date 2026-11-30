@@ -101,6 +101,56 @@ public sealed class VagasTarifasTestes
     }
 
     [TestMethod]
+    public async Task ConsultaDeVagasIncluiProjecaoOperacionalSemDadosSensiveis()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+        var (caixa, _) = await Fase2Apoio.EntrarCaixaAsync(fabrica);
+        var (manobrista, _) = await Fase2Apoio.EntrarManobristaAsync(fabrica);
+
+        var vagaId = await Fase2Apoio.PrepararEntradaAsync(administrador, "A-01");
+        var entrada = await Fase2Apoio.RegistrarEntradaAsync(caixa, vagaId, Guid.NewGuid());
+        Assert.AreEqual(HttpStatusCode.Created, entrada.StatusCode);
+        using var jsonEntrada = JsonDocument.Parse(await entrada.Content.ReadAsStringAsync());
+        var identificador = jsonEntrada.RootElement.GetProperty("identificador").GetString();
+        var atendimentoId = jsonEntrada.RootElement.GetProperty("atendimentoId").GetGuid();
+
+        foreach (var cliente in new[] { administrador, caixa, manobrista })
+        {
+            var resposta = await cliente.GetAsync("/api/v1/spaces?code=A-01&page=1&pageSize=100");
+            Assert.AreEqual(HttpStatusCode.OK, resposta.StatusCode);
+            using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+            var item = json.RootElement.GetProperty("items")[0];
+
+            Assert.AreEqual("ocupada", item.GetProperty("situacao").GetString());
+            Assert.AreEqual(atendimentoId, item.GetProperty("atendimentoId").GetGuid());
+            Assert.AreEqual(identificador, item.GetProperty("atendimentoIdentificador").GetString());
+            Assert.AreEqual("ABC1D23", item.GetProperty("placa").GetString());
+            Assert.AreEqual("Modelo Sintético", item.GetProperty("modelo").GetString());
+            Assert.AreEqual(JsonValueKind.String, item.GetProperty("entradaUtc").ValueKind);
+
+            foreach (var proibido in new[]
+                     {
+                         "documento", "documentoTitular", "vistoria", "tarifaVersao",
+                         "tarifaValorSnapshot", "valor", "total", "saldo", "lancamentos"
+                     })
+            {
+                Assert.IsFalse(item.TryGetProperty(proibido, out _), proibido);
+            }
+        }
+
+        using var vagaLivre = await Fase2Apoio.CriarVagaAsync(administrador, "B-01");
+        var livre = await administrador.GetAsync("/api/v1/spaces?code=B-01&page=1&pageSize=100");
+        using var jsonLivre = JsonDocument.Parse(await livre.Content.ReadAsStringAsync());
+        var itemLivre = jsonLivre.RootElement.GetProperty("items")[0];
+        Assert.AreEqual("livre", itemLivre.GetProperty("situacao").GetString());
+        Assert.AreEqual(JsonValueKind.Null, itemLivre.GetProperty("atendimentoId").ValueKind);
+        Assert.AreEqual(JsonValueKind.Null, itemLivre.GetProperty("placa").ValueKind);
+        Assert.AreEqual(JsonValueKind.Null, itemLivre.GetProperty("entradaUtc").ValueKind);
+    }
+
+    [TestMethod]
     public async Task TarifaSemValorInicialEhPublicadaComConcorrenciaPorVersaoBase()
     {
         using var fabrica = Fase2Apoio.NovaFabrica();

@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+Source: proposal.md, specs/visualizacao-vagas/spec.md, specs/vagas/spec.md, specs/atendimentos/spec.md
+Covered:
+  - Índice de revisão dos dois fluxos afetados pela mudança.
+Not specified (presentational only):
+  - Página de índice apenas para revisão; não faz parte da aplicação.
+Open questions: none
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipos — visualização interativa das vagas</title>
+<style>
+:root { color-scheme: light; --fundo: #f4f7fa; --superficie: #ffffff; --borda: #d6e0ea; --texto: #0f1b2d; --texto-suave: #4c5d72; --marca: #0b6e99; --marca-forte: #075778; --marca-suave: #e6f4fb; --foco: #075778; --sombra: 0 1px 2px rgba(15,27,45,.06), 0 10px 28px rgba(15,27,45,.06); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+main { max-width: 900px; margin: 0 auto; padding: 42px 20px 70px; }
+.olho { margin: 0 0 4px; font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--marca-forte); }
+h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.025em; }
+.contexto { margin: 8px 0 26px; max-width: 66ch; color: var(--texto-suave); }
+.lista { display: grid; gap: 14px; }
+.cartao { display: block; padding: 18px 20px; border: 1px solid var(--borda); border-radius: 12px; background: var(--superficie); box-shadow: var(--sombra); color: var(--texto); text-decoration: none; }
+.cartao:hover { border-color: var(--marca); background: var(--marca-suave); }
+.cartao h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.cartao p { margin: 0; color: var(--texto-suave); font-size: 13.5px; }
+.cartao span { display: inline-block; margin-top: 8px; color: var(--marca-forte); font-size: 12.5px; font-weight: 700; }
+.aviso { margin-top: 22px; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); font-size: 12.5px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="olho">Mudança visualizacao-interativa-vagas</p>
+  <h1>Protótipos para revisão</h1>
+  <p class="contexto">Dois fluxos afetados: a consulta de vagas em grade com painel de detalhe e a seleção de vaga livre no check-in. Todos os dados são sintéticos e as preferências de layout ficam apenas em memória neste protótipo.</p>
+  <div class="lista">
+    <a class="cartao" href="consulta-vagas.html">
+      <h2>Consulta de vagas em grade</h2>
+      <p>Grade e lista, resumo de livres/ocupadas, agrupamento por setor, densidade, colunas, painel de detalhe e estados de carga, vazio e erro.</p>
+      <span>Abrir consulta-vagas.html</span>
+    </a>
+    <a class="cartao" href="check-in-vagas.html">
+      <h2>Seleção de vaga no check-in</h2>
+      <p>Grade de opção única com vagas livres, seleção sem reserva, erro de vaga não escolhida e conflito de ocupação.</p>
+      <span>Abrir check-in-vagas.html</span>
+    </a>
+  </div>
+  <p class="aviso">As barras de revisão no topo de cada protótipo permitem demonstrar carregamento, vazio, erro e conflito. Elas não representam controles da aplicação.</p>
+</main>
+</body>
+</html>

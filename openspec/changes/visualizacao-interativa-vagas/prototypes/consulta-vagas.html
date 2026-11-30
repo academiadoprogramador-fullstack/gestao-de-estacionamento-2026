@@ -1,0 +1,669 @@
+<!doctype html>
+<!--
+Source: proposal.md (What Changes), specs/visualizacao-vagas/spec.md, specs/vagas/spec.md
+Covered:
+  - Requisito "Grade interativa da consulta" -> página Vagas, resumo, alternância grade/lista, estados de carga/vazio/erro e paginação.
+  - Requisito "Cartão de vaga com ocupação operacional" -> cartões livres/ocupados com código, situação, identificador, placa, modelo e entrada.
+  - Requisito "Painel de detalhe da vaga" -> painel lateral, ação "Abrir atendimento", foco contido, Escape, clique fora e atualização com painel aberto.
+  - Requisito "Preferência local de layout" -> controles de visualização, agrupamento, densidade e colunas aplicados em memória.
+  - Requisito "Agrupamento e ordenação por código" -> grupos A, B, C e "Outras", ordenação natural.
+  - Requisito "Acessibilidade e responsividade das grades" -> cartões como botões, nomes acessíveis, foco visível, 320 px e alvos de 44 px.
+  - Requisito "Projeção operacional da ocupação na consulta" -> dados operacionais no cartão, sem documento, vistoria ou valores.
+Not specified (presentational only):
+  - Reused chrome: cabeçalho, menu lateral, dropdown de conta e alternância de tema.
+  - Barra de revisão do protótipo com estados de demonstração; não faz parte da tela implementada.
+  - Cadastro de vaga existente permanece igual e foi omitido para focar a consulta.
+Open questions: none
+-->
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vagas — grade interativa — Gestão de Estacionamento</title>
+<style>
+:root, [data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #f4f7fa; --fundo-alt: #eaf0f6; --superficie: #ffffff; --superficie-2: #f8fafc;
+  --borda: #d6e0ea; --borda-forte: #75879d; --texto: #0f1b2d; --texto-suave: #4c5d72; --texto-fraco: #66788c;
+  --marca: #0b6e99; --marca-forte: #075778; --marca-suave: #e6f4fb; --marca-contraste: #ffffff;
+  --sucesso: #0f6b48; --sucesso-suave: #e7f7ef; --alerta: #855000; --alerta-suave: #fff5e2;
+  --perigo: #a3243b; --perigo-suave: #fdecef; --perigo-contraste: #ffffff; --foco: #075778;
+  --sombra: 0 1px 2px rgba(15,27,45,.06), 0 10px 28px rgba(15,27,45,.06);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #0b1220; --fundo-alt: #0d1626; --superficie: #121c2e; --superficie-2: #172338;
+  --borda: #26364f; --borda-forte: #617a9d; --texto: #e8eef7; --texto-suave: #aab9cc; --texto-fraco: #8da0b7;
+  --marca: #7dd3fc; --marca-forte: #bae6fd; --marca-suave: #0d2a3d; --marca-contraste: #06121f;
+  --sucesso: #86efac; --sucesso-suave: #0c2b1d; --alerta: #fcd34d; --alerta-suave: #2d2208;
+  --perigo: #fda4af; --perigo-suave: #331018; --perigo-contraste: #2a0710; --foco: #7dd3fc;
+  --sombra: 0 1px 2px rgba(0,0,0,.35), 0 12px 34px rgba(0,0,0,.3);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.salto-conteudo { position: fixed; top: -60px; left: 12px; z-index: 100; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 8px; color: var(--texto); }
+.salto-conteudo:focus { top: 12px; }
+.faixa-prototipo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--alerta) 28%, var(--borda)); background: var(--alerta-suave); color: var(--texto); font-size: 12px; }
+.faixa-prototipo button { border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie); color: var(--texto); padding: 1px 8px; font-size: 11px; cursor: pointer; }
+.faixa-prototipo button[aria-pressed="true"] { background: var(--marca); border-color: var(--marca); color: var(--marca-contraste); }
+.cabecalho-app { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--superficie) 94%, transparent); border-bottom: 1px solid var(--borda); backdrop-filter: blur(10px); }
+.cabecalho-linha { max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.marca { display: inline-flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+.marca svg { color: var(--marca); }
+.acoes-app { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.botao-menu { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.botao-conta { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px 4px 6px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.conta-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--marca-suave); color: var(--marca-forte); font-size: 12px; font-weight: 750; }
+.conta-nome { font-size: 13px; }
+.layout-app { display: grid; grid-template-columns: 248px minmax(0,1fr); align-items: start; min-height: calc(100dvh - 57px); }
+.menu-lateral { position: sticky; top: 57px; height: calc(100dvh - 57px); border-right: 1px solid var(--borda); background: var(--superficie); padding: 14px 10px; overflow-y: auto; }
+.menu-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px; }
+.menu-titulo, .menu-grupo-rotulo { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.botao-menu-lateral { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.menu-navegacao { display: grid; gap: 16px; }
+.menu-grupo { display: grid; gap: 2px; }
+.menu-grupo-rotulo { padding: 0 10px 4px; }
+.nav-link { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 8px; color: var(--texto-suave); text-decoration: none; font-size: 14px; }
+.nav-link:hover { background: var(--superficie-2); color: var(--texto); }
+.nav-link[aria-current="page"] { background: var(--marca-suave); color: var(--marca-forte); font-weight: 650; }
+.conteudo-app { min-width: 0; }
+.pagina { max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+.cabecalho-pagina { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.olho { margin: 0 0 4px; font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--marca-forte); }
+h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; letter-spacing: -.025em; }
+.contexto { margin: 7px 0 0; max-width: 66ch; color: var(--texto-suave); }
+.acoes-pagina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 14px; border-radius: var(--raio-pequeno); border: 1px solid transparent; font-weight: 650; font-size: 14px; text-decoration: none; cursor: pointer; }
+.botao-primario { background: var(--marca); color: var(--marca-contraste); }
+.botao-secundario { background: var(--superficie); border-color: var(--borda-forte); color: var(--texto); }
+.botao-secundario:hover { background: var(--superficie-2); }
+.botao-pequeno { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+.cartao + .cartao { margin-top: 18px; }
+.cartao-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 15px 18px; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.cartao-cabecalho h2, .cartao-cabecalho h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.cartao-cabecalho p { margin: 3px 0 0; color: var(--texto-suave); font-size: 13px; }
+.cartao-corpo { padding: 18px; }
+.linha-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; container-type: inline-size; }
+.campo { display: grid; gap: 5px; }
+.campo label { font-size: 13px; font-weight: 650; }
+.campo input, .campo select { width: 100%; min-height: 42px; padding: 9px 11px; border-radius: var(--raio-pequeno); border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto); }
+.campo-acao { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.linha-campos > .campo-acao { align-self: start; padding-top: 25px; }
+@container (max-width: 391px) { .linha-campos > .campo-acao { padding-top: 0; } }
+.dica { color: var(--texto-suave); font-size: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-2); color: var(--texto-suave); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 24%, var(--borda)); color: var(--sucesso); }
+.badge-atencao { background: var(--alerta-suave); border-color: color-mix(in srgb, var(--alerta) 30%, var(--borda)); color: var(--alerta); }
+.badge-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); color: var(--marca-forte); }
+.alerta { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid; border-radius: var(--raio-pequeno); font-size: 13.5px; margin-bottom: 16px; }
+.alerta p { margin: 0; }
+.alerta-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); }
+.alerta-perigo { background: var(--perigo-suave); border-color: color-mix(in srgb, var(--perigo) 32%, var(--borda)); }
+.alerta-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 30%, var(--borda)); }
+.resumo-vagas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; color: var(--texto-suave); font-size: 13.5px; }
+.resumo-vagas strong { color: var(--texto); }
+.barra-layout { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--borda); background: var(--superficie-2); }
+.controles-layout { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.controle { display: grid; gap: 4px; }
+.controle > span, .controle > label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-fraco); }
+.segmentado { display: inline-flex; padding: 3px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); }
+.segmentado button { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--texto-suave); font-size: 13px; font-weight: 600; cursor: pointer; }
+.segmentado button[aria-pressed="true"] { background: var(--marca); color: var(--marca-contraste); }
+.controle select { min-height: 38px; padding: 5px 9px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie); color: var(--texto); font-size: 13px; }
+.interruptor { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 9px; border: 1px solid var(--borda-forte); border-radius: 8px; background: var(--superficie); font-size: 13px; cursor: pointer; }
+.interruptor input { width: 16px; height: 16px; accent-color: var(--marca); }
+.grade-vagas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.grade-vagas[data-colunas="2"] { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.grade-vagas[data-colunas="3"] { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.grade-vagas[data-colunas="4"] { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.grade-vagas[data-colunas="5"] { grid-template-columns: repeat(5, minmax(0,1fr)); }
+.grade-vagas[data-colunas="6"] { grid-template-columns: repeat(6, minmax(0,1fr)); }
+.grupo-vagas + .grupo-vagas { margin-top: 22px; }
+.grupo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.grupo-cabecalho h2 { margin: 0; font-size: 14px; }
+.grupo-cabecalho span { color: var(--texto-suave); font-size: 12px; }
+.vaga-card { display: grid; gap: 10px; min-height: 132px; padding: 13px 14px; border: 1px solid var(--borda); border-left: 4px solid var(--borda-forte); border-radius: var(--raio-pequeno); background: var(--superficie); color: var(--texto); text-align: left; cursor: pointer; }
+.vaga-card:hover { border-color: var(--marca); background: var(--superficie-2); }
+.vaga-card.vaga-livre { border-left-color: var(--sucesso); }
+.vaga-card.vaga-ocupada { border-left-color: var(--alerta); }
+.vaga-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.vaga-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.02rem; font-weight: 700; white-space: nowrap; }
+.vaga-topo .badge { flex-shrink: 0; }
+.vaga-corpo { display: grid; gap: 2px; align-content: start; }
+.vaga-vazia { color: var(--texto-fraco); font-size: 12.5px; }
+.vaga-placa { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+.vaga-modelo { color: var(--texto-suave); font-size: 12.5px; }
+.vaga-meta { color: var(--texto-fraco); font-size: 11.5px; }
+.densidade-compacta .vaga-card { min-height: 104px; padding: 9px 11px; gap: 6px; }
+.densidade-compacta .vaga-modelo { display: none; }
+.densidade-compacta .grupo-vagas + .grupo-vagas { margin-top: 16px; }
+.lista-vagas { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.lista-vagas th { padding: 8px 12px; color: var(--texto-fraco); font-size: 11.5px; text-align: left; text-transform: uppercase; letter-spacing: .05em; }
+.lista-vagas td { padding: 10px 12px; border-top: 1px solid var(--borda); vertical-align: top; }
+.lista-vagas tbody tr { cursor: pointer; }
+.lista-vagas tbody tr:hover { background: var(--superficie-2); }
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--borda); color: var(--texto-suave); font-size: 13px; }
+.estado-vazio { display: grid; justify-items: center; gap: 5px; padding: 46px 18px; text-align: center; color: var(--texto-suave); }
+.estado-vazio strong { color: var(--texto); }
+.estado-vazio p { margin: 0; max-width: 48ch; }
+.esqueleto { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 18px; }
+.esqueleto div { height: 118px; border-radius: var(--raio-pequeno); background: linear-gradient(100deg, var(--superficie-2) 30%, var(--fundo-alt) 50%, var(--superficie-2) 70%); background-size: 200% 100%; animation: brilho 1.4s infinite; }
+@keyframes brilho { to { background-position: -200% 0; } }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.painel-fundo { position: fixed; inset: 0; z-index: 60; background: rgba(4, 10, 20, .55); }
+.painel-vaga { position: fixed; top: 0; right: 0; z-index: 61; width: min(430px, 100vw); height: 100dvh; display: flex; flex-direction: column; background: var(--superficie); border-left: 1px solid var(--borda); box-shadow: -18px 0 50px rgba(0,0,0,.28); }
+.painel-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid var(--borda); }
+.painel-cabecalho h2 { margin: 0; font-size: 1.25rem; }
+.painel-cabecalho p { margin: 3px 0 0; color: var(--texto-suave); font-size: 13px; }
+.botao-fechar { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.painel-corpo { padding: 18px; overflow-y: auto; }
+.painel-corpo dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+.painel-corpo dt { color: var(--texto-suave); font-size: 12px; font-weight: 650; }
+.painel-corpo dd { margin: 2px 0 0; font-size: 14px; }
+.painel-corpo .metrica { padding: 10px 12px; border: 1px solid var(--borda); border-radius: var(--raio-pequeno); background: var(--superficie-2); }
+.painel-acoes { display: grid; gap: 8px; }
+.nota-painel { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--raio-pequeno); background: var(--fundo-alt); color: var(--texto-suave); font-size: 12.5px; }
+.tooltip { position: absolute; z-index: 80; width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pequeno); background: var(--superficie); color: var(--texto); box-shadow: 0 16px 44px rgba(0,0,0,.28); font-size: 12.5px; }
+.ajuda-wrap { position: relative; display: inline-flex; }
+.ajuda-icone { width: 28px; height: 28px; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie); color: var(--texto-suave); font-size: 12px; font-weight: 750; cursor: help; }
+.ajuda-icone[aria-expanded="true"] { background: var(--marca-suave); color: var(--marca-forte); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 980px) {
+  .layout-app { grid-template-columns: 72px minmax(0,1fr); }
+  .menu-lateral { width: 72px; }
+  .menu-titulo, .menu-grupo-rotulo, .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .nav-link { justify-content: center; padding: 10px 0; }
+  .botao-menu-lateral { display: none; }
+  .grade-vagas[data-colunas="5"], .grade-vagas[data-colunas="6"] { grid-template-columns: repeat(3, minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .conta-nome { display: none; }
+  .pagina { padding: 22px 14px 60px; }
+  .grade-vagas[data-colunas], .esqueleto { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .grade-vagas[data-colunas="2"] { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  .grade-vagas[data-colunas], .esqueleto { grid-template-columns: 1fr; }
+  .layout-app { grid-template-columns: 1fr; }
+  .menu-lateral { display: none; }
+  .layout-app.menu-movel-aberto .menu-lateral { display: block; position: fixed; top: 57px; left: 0; bottom: 0; z-index: 60; width: 248px; height: auto; box-shadow: 18px 0 50px rgba(0,0,0,.28); }
+  .layout-app.menu-movel-aberto .nav-link span,
+  .layout-app.menu-movel-aberto .menu-grupo-rotulo,
+  .layout-app.menu-movel-aberto .menu-titulo { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .layout-app.menu-movel-aberto .nav-link { justify-content: flex-start; padding: 9px 10px; }
+  .controles-layout { width: 100%; }
+  .controle { flex: 1 1 120px; }
+  .segmentado { width: 100%; }
+  .segmentado button { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .esqueleto div { animation: none; }
+}
+</style>
+</head>
+<body>
+<a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
+<div class="faixa-prototipo" role="note">
+  <strong>Protótipo navegável</strong> · dados sintéticos
+  <span aria-hidden="true">·</span>
+  <span>Estados:</span>
+  <button type="button" data-estado="normal" aria-pressed="true">Normal</button>
+  <button type="button" data-estado="carregando" aria-pressed="false">Carregando</button>
+  <button type="button" data-estado="vazio" aria-pressed="false">Vazio</button>
+  <button type="button" data-estado="erro" aria-pressed="false">Erro</button>
+</div>
+
+<header class="cabecalho-app">
+  <div class="cabecalho-linha">
+    <a class="marca" href="#" aria-label="Gestão de Estacionamento — início">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+      Gestão de Estacionamento
+    </a>
+    <div class="acoes-app">
+      <button type="button" class="botao-menu" aria-label="Abrir menu de navegação">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <button type="button" class="botao-conta" aria-label="Abrir ações da conta" aria-haspopup="menu" aria-expanded="false" id="botao-conta">
+        <span class="conta-avatar" aria-hidden="true">M</span>
+        <span class="conta-nome">Marina Alves</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="menu-conta" id="menu-conta" hidden style="position:absolute;top:58px;right:16px;z-index:70;width:270px;padding:8px;background:var(--superficie);border:1px solid var(--borda-forte);border-radius:var(--raio);box-shadow:0 18px 50px rgba(0,0,0,.28)">
+        <div style="display:grid;gap:3px;padding:8px 10px 10px;border-bottom:1px solid var(--borda)">
+          <strong>Marina Alves</strong><span style="color:var(--texto-suave);font-size:12px">marina@example.invalid</span><span class="badge">Administrador</span>
+        </div>
+        <div style="display:grid;gap:2px;padding-top:8px">
+          <span style="padding:0 10px 4px;font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--texto-fraco)">Aparência</span>
+          <button type="button" id="alternar-tema" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--texto);cursor:pointer">Tema <span class="badge" id="rotulo-tema">Claro</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout-app">
+  <aside class="menu-lateral" aria-label="Menu principal">
+    <div class="menu-topo">
+      <span class="menu-titulo">Menu</span>
+      <button type="button" class="botao-menu-lateral" aria-label="Recolher menu lateral">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18l-6-6 6-6M3 12h12"/></svg>
+      </button>
+    </div>
+    <nav class="menu-navegacao" aria-label="Navegação principal">
+      <div class="menu-grupo">
+        <span class="menu-grupo-rotulo">Operação</span>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Área de trabalho</span></a>
+        <a class="nav-link" href="#" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg><span>Vagas</span></a>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg><span>Atendimentos</span></a>
+        <a class="nav-link" href="check-in-vagas.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in</span></a>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Fila de retiradas</span></a>
+      </div>
+      <div class="menu-grupo">
+        <span class="menu-grupo-rotulo">Administração</span>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg><span>Funcionários</span></a>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Tarifas</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <main id="conteudo" class="conteudo-app">
+    <div class="pagina">
+      <div class="cabecalho-pagina">
+        <div>
+          <p class="olho">Preparação</p>
+          <h1>Vagas</h1>
+          <p class="contexto">Atualização automática a cada 30 segundos.</p>
+        </div>
+        <div class="acoes-pagina">
+          <div class="ajuda-wrap">
+            <button type="button" class="ajuda-icone" aria-label="Como funciona a consulta de vagas" aria-expanded="false" aria-controls="ajuda-vagas">?</button>
+            <div class="tooltip" id="ajuda-vagas" role="tooltip" hidden style="top:36px;right:0">
+              <strong style="display:block;margin-bottom:4px">Consulta de vagas</strong>
+              <ul style="margin:0;padding-left:16px"><li>A grade é compartilhada pelos três perfis.</li><li>A disponibilidade é informativa e não reserva a vaga.</li><li>Em caso de falha, filtros e página atuais são mantidos.</li></ul>
+            </div>
+          </div>
+          <button type="button" class="botao botao-secundario">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+            Atualizar
+          </button>
+        </div>
+      </div>
+
+      <div id="alerta-erro" class="alerta alerta-perigo" role="alert" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <p>Não foi possível atualizar a lista de vagas. Os dados exibidos foram mantidos.</p>
+      </div>
+
+      <section class="cartao" aria-labelledby="titulo-filtros">
+        <div class="cartao-cabecalho">
+          <div><h2 id="titulo-filtros">Filtros</h2><p>Refine a lista por código ou situação.</p></div>
+        </div>
+        <form class="cartao-corpo linha-campos" id="filtros">
+          <div class="campo"><label for="filtro-codigo">Código</label><input id="filtro-codigo" placeholder="A-01"></div>
+          <div class="campo"><label for="filtro-situacao">Situação</label><select id="filtro-situacao"><option value="">Todas</option><option value="livre">Livre</option><option value="ocupada">Ocupada</option></select></div>
+          <div class="campo-acao"><button type="submit" class="botao botao-primario">Aplicar</button><button type="button" class="botao botao-secundario" id="limpar-filtros">Limpar</button></div>
+        </form>
+      </section>
+
+      <section class="cartao" aria-labelledby="titulo-vagas">
+        <div class="cartao-cabecalho">
+          <div><h2 id="titulo-vagas">Vagas da unidade</h2><p id="resumo-vagas" class="resumo-vagas" aria-live="polite"><strong>20</strong> vagas · <strong>12 livres</strong> · 8 ocupadas</p></div>
+          <span class="badge badge-info">Página 1 de 1</span>
+        </div>
+
+        <div class="barra-layout">
+          <div class="controles-layout">
+            <div class="controle">
+              <span id="rotulo-visualizacao">Visualização</span>
+              <div class="segmentado" role="group" aria-labelledby="rotulo-visualizacao">
+                <button type="button" data-visualizacao="grade" aria-pressed="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                  Grade
+                </button>
+                <button type="button" data-visualizacao="lista" aria-pressed="false">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                  Lista
+                </button>
+              </div>
+            </div>
+            <div class="controle"><label for="densidade">Densidade</label><select id="densidade"><option value="confortavel">Confortável</option><option value="compacta">Compacta</option></select></div>
+            <div class="controle"><label for="colunas">Colunas</label><select id="colunas"><option value="auto">Automático</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></div>
+          </div>
+          <label class="interruptor"><input type="checkbox" id="agrupar" checked> Agrupar por setor</label>
+        </div>
+
+        <div id="conteudo-vagas">
+          <div id="grade-container" class="cartao-corpo">
+            <div id="grade-grupos"></div>
+          </div>
+          <div id="lista-container" class="tabela-rolagem" hidden></div>
+          <div id="carregando-vagas" hidden>
+            <p class="carregando" role="status" style="padding:16px 18px 0;color:var(--texto-suave)">Carregando vagas…</p>
+            <div class="esqueleto" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+          </div>
+          <div id="vazio-vagas" class="estado-vazio" hidden>
+            <strong>Nenhuma vaga corresponde aos filtros</strong>
+            <p>Altere o código ou a situação e tente novamente.</p>
+            <button type="button" class="botao botao-secundario botao-pequeno" id="limpar-vazio">Limpar filtros</button>
+          </div>
+        </div>
+
+        <nav class="paginacao" aria-label="Paginação de vagas">
+          <button type="button" class="botao botao-secundario botao-pequeno" disabled>Anterior</button>
+          <span>Página 1 de 1 · 20 vaga(s)</span>
+          <button type="button" class="botao botao-secundario botao-pequeno" disabled>Próxima</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="painel-fundo" id="painel-fundo" hidden></div>
+<aside class="painel-vaga" id="painel-vaga" role="dialog" aria-modal="true" aria-labelledby="painel-titulo" hidden>
+  <header class="painel-cabecalho">
+    <div>
+      <h2 id="painel-titulo">Vaga A-02</h2>
+      <p id="painel-subtitulo">Ocupada · atualizada agora</p>
+    </div>
+    <button type="button" class="botao-fechar" id="fechar-painel" aria-label="Fechar detalhe da vaga">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </header>
+  <div class="painel-corpo">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px"><span class="badge badge-atencao" id="painel-badge">Ocupada</span><span class="mono" style="color:var(--texto-suave);font-size:12px" id="painel-codigo">A-02</span></div>
+    <dl id="painel-dados">
+      <div class="metrica"><dt>Identificador</dt><dd class="mono" id="painel-identificador">AT-2026-000184</dd></div>
+      <div class="metrica"><dt>Placa</dt><dd class="mono" id="painel-placa">ABC1D23</dd></div>
+      <div class="metrica"><dt>Modelo</dt><dd id="painel-modelo">Honda City prata</dd></div>
+      <div class="metrica"><dt>Entrada</dt><dd id="painel-entrada">Hoje, 09:12</dd></div>
+    </dl>
+    <div class="painel-acoes" id="painel-acoes">
+      <button type="button" class="botao botao-primario" id="abrir-atendimento">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3h7v7M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+        Abrir atendimento
+      </button>
+    </div>
+    <p class="nota-painel" id="nota-painel">A consulta da vaga não expõe documento, vistoria ou valores. Para esses dados, abra o atendimento e use a leitura explícita permitida ao seu perfil.</p>
+    <p class="nota-painel" id="aviso-selecao" hidden>Esta vaga saiu do filtro atual durante a atualização. Feche o painel para escolher outra vaga da grade.</p>
+  </div>
+</aside>
+
+<script>
+(function () {
+  "use strict";
+
+  var vagas = [
+    { codigo: "A-01", livre: true },
+    { codigo: "A-02", livre: false, identificador: "AT-2026-000184", placa: "ABC1D23", modelo: "Honda City prata", entrada: "Hoje, 09:12" },
+    { codigo: "A-03", livre: true },
+    { codigo: "A-04", livre: true },
+    { codigo: "A-05", livre: false, identificador: "AT-2026-000179", placa: "XYZ4E56", modelo: "Toyota Corolla branco", entrada: "Ontem, 18:40" },
+    { codigo: "A-06", livre: true },
+    { codigo: "A-07", livre: false, identificador: "AT-2026-000191", placa: "POU3I21", modelo: "Renault Kwid branco", entrada: "Hoje, 11:30" },
+    { codigo: "B-01", livre: true },
+    { codigo: "B-02", livre: false, identificador: "AT-2026-000176", placa: "QWE7R89", modelo: "Fiat Argo vermelho", entrada: "Ontem, 16:05" },
+    { codigo: "B-03", livre: true },
+    { codigo: "B-04", livre: true },
+    { codigo: "B-05", livre: false, identificador: "AT-2026-000188", placa: "JKL9M01", modelo: "Hyundai HB20 cinza", entrada: "Hoje, 08:20" },
+    { codigo: "B-06", livre: true },
+    { codigo: "C-01", livre: true },
+    { codigo: "C-02", livre: true },
+    { codigo: "C-03", livre: false, identificador: "AT-2026-000182", placa: "RTY8U90", modelo: "Jeep Renegade azul", entrada: "Ontem, 21:10" },
+    { codigo: "C-04", livre: true },
+    { codigo: "101", livre: false, identificador: "AT-2026-000190", placa: "MNB5V76", modelo: "Chevrolet Onix preto", entrada: "Hoje, 10:05" },
+    { codigo: "102", livre: true },
+    { codigo: "12-B", livre: false, identificador: "AT-2026-000181", placa: "DFG6H54", modelo: "Volkswagen Polo prata", entrada: "Ontem, 19:55" }
+  ];
+
+  var visualizacao = "grade";
+  var agrupar = true;
+  var densidade = "confortavel";
+  var colunas = "4";
+  var vagaSelecionada = null;
+  var estado = "normal";
+  var origemFoco = null;
+  var filtro = { termo: "", situacao: "" };
+
+  var gradeGrupos = document.getElementById("grade-grupos");
+  var listaContainer = document.getElementById("lista-container");
+  var gradeContainer = document.getElementById("grade-container");
+  var carregando = document.getElementById("carregando-vagas");
+  var vazio = document.getElementById("vazio-vagas");
+  var erro = document.getElementById("alerta-erro");
+  var resumo = document.getElementById("resumo-vagas");
+  var painel = document.getElementById("painel-vaga");
+  var fundo = document.getElementById("painel-fundo");
+
+  function escapar(valor) {
+    return String(valor).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function prefixo(codigo) {
+    var achado = codigo.match(/^[A-Z]+/);
+    return achado ? achado[0] : "Outras";
+  }
+
+  function ordenar(a, b) {
+    return a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true, sensitivity: "base" });
+  }
+
+  function visiveis() {
+    return vagas.filter(function (vaga) {
+      return (!filtro.termo || vaga.codigo.indexOf(filtro.termo) >= 0) &&
+        (!filtro.situacao || (filtro.situacao === "livre" ? vaga.livre : !vaga.livre));
+    });
+  }
+
+  function grupos() {
+    var itens = visiveis();
+    if (!agrupar) return [{ nome: "Todas as vagas", itens: itens.slice().sort(ordenar) }];
+    var mapa = new Map();
+    itens.forEach(function (vaga) {
+      var chave = prefixo(vaga.codigo);
+      if (!mapa.has(chave)) mapa.set(chave, []);
+      mapa.get(chave).push(vaga);
+    });
+    return Array.from(mapa.entries())
+      .sort(function (a, b) { return a[0].localeCompare(b[0], "pt-BR"); })
+      .map(function (entrada) { return { nome: entrada[0], itens: entrada[1].sort(ordenar) }; });
+  }
+
+  function cartao(vaga) {
+    var situacao = vaga.livre ? "livre" : "ocupada";
+    var rotulo = vaga.livre
+      ? "Vaga " + vaga.codigo + ", livre"
+      : "Vaga " + vaga.codigo + ", ocupada, placa " + vaga.placa + ", " + vaga.modelo;
+    var corpo = vaga.livre
+      ? '<span class="vaga-vazia">Sem ocupação</span>'
+      : '<span class="vaga-placa">' + escapar(vaga.placa) + '</span>' +
+        '<span class="vaga-modelo">' + escapar(vaga.modelo) + '</span>' +
+        '<span class="vaga-meta"><span class="mono">' + escapar(vaga.identificador) + '</span> · ' + escapar(vaga.entrada) + '</span>';
+    return '<button type="button" class="vaga-card vaga-' + situacao + '" data-vaga="' + escapar(vaga.codigo) + '" aria-haspopup="dialog" aria-label="' + escapar(rotulo) + '">' +
+      '<span class="vaga-topo"><span class="vaga-codigo">' + escapar(vaga.codigo) + '</span>' +
+      '<span class="badge badge-' + (vaga.livre ? "sucesso" : "atencao") + '">' + (vaga.livre ? "Livre" : "Ocupada") + '</span></span>' +
+      '<span class="vaga-corpo">' + corpo + '</span></button>';
+  }
+
+  function renderizar() {
+    var lista = grupos();
+    gradeGrupos.innerHTML = lista.map(function (grupo) {
+      var ocupadas = grupo.itens.filter(function (v) { return !v.livre; }).length;
+      var total = grupo.itens.length;
+      return '<section class="grupo-vagas" aria-labelledby="grupo-' + escapar(grupo.nome) + '">' +
+        '<div class="grupo-cabecalho"><h2 id="grupo-' + escapar(grupo.nome) + '">' + (grupo.nome === "Outras" ? "Outras" : "Setor " + escapar(grupo.nome)) + '</h2>' +
+        '<span>' + total + ' vaga(s) · ' + ocupadas + ' ocupada(s)</span></div>' +
+        '<div class="grade-vagas" data-colunas="' + colunas + '">' + grupo.itens.map(cartao).join("") + '</div></section>';
+    }).join("");
+
+    var itensVisiveis = visiveis();
+    var livres = itensVisiveis.filter(function (v) { return v.livre; }).length;
+    resumo.innerHTML = '<strong>' + itensVisiveis.length + '</strong> vagas · <strong>' + livres + ' livres</strong> · ' + (itensVisiveis.length - livres) + ' ocupadas';
+
+    var linhas = itensVisiveis.slice().sort(ordenar).map(function (vaga) {
+      return '<tr data-vaga="' + escapar(vaga.codigo) + '" tabindex="0"><td class="mono">' + escapar(vaga.codigo) + '</td>' +
+        '<td><span class="badge badge-' + (vaga.livre ? "sucesso" : "atencao") + '">' + (vaga.livre ? "Livre" : "Ocupada") + '</span></td>' +
+        '<td>' + (vaga.livre ? "—" : escapar(vaga.placa) + " · " + escapar(vaga.modelo)) + '</td>' +
+        '<td class="mono">' + (vaga.livre ? "—" : escapar(vaga.identificador)) + '</td>' +
+        '<td>' + (vaga.livre ? "—" : escapar(vaga.entrada)) + '</td></tr>';
+    }).join("");
+    listaContainer.innerHTML = '<table class="lista-vagas"><caption class="sr-only">Vagas cadastradas com código, situação e ocupação</caption>' +
+      '<thead><tr><th scope="col">Código</th><th scope="col">Situação</th><th scope="col">Veículo</th><th scope="col">Atendimento</th><th scope="col">Entrada</th></tr></thead><tbody>' + linhas + '</tbody></table>';
+
+    document.querySelectorAll("[data-vaga]").forEach(function (elemento) {
+      if (elemento.tagName === "TR") {
+        elemento.addEventListener("click", function () { abrirPainel(elemento.getAttribute("data-vaga"), elemento); });
+        elemento.addEventListener("keydown", function (evento) {
+          if (evento.key === "Enter" || evento.key === " ") { evento.preventDefault(); abrirPainel(elemento.getAttribute("data-vaga"), elemento); }
+        });
+      }
+    });
+    gradeGrupos.querySelectorAll("[data-vaga]").forEach(function (botao) {
+      botao.addEventListener("click", function () { abrirPainel(botao.getAttribute("data-vaga"), botao); });
+    });
+
+    gradeContainer.hidden = visualizacao !== "grade" || estado !== "normal";
+    listaContainer.hidden = visualizacao !== "lista" || estado !== "normal";
+    carregando.hidden = estado !== "carregando";
+    vazio.hidden = estado !== "vazio";
+    erro.hidden = estado !== "erro";
+  }
+
+  function abrirPainel(codigo, elemento) {
+    var vaga = vagas.find(function (item) { return item.codigo === codigo; });
+    if (!vaga) return;
+    vagaSelecionada = vaga;
+    origemFoco = elemento;
+    document.getElementById("painel-titulo").textContent = "Vaga " + vaga.codigo;
+    document.getElementById("painel-codigo").textContent = vaga.codigo;
+    var badge = document.getElementById("painel-badge");
+    badge.className = "badge " + (vaga.livre ? "badge-sucesso" : "badge-atencao");
+    badge.textContent = vaga.livre ? "Livre" : "Ocupada";
+    document.getElementById("painel-subtitulo").textContent = vaga.livre ? "Livre · atualizada agora" : "Ocupada · atualizada agora";
+    document.getElementById("painel-dados").hidden = vaga.livre;
+    document.getElementById("painel-acoes").hidden = vaga.livre;
+    document.getElementById("aviso-selecao").hidden = true;
+    document.getElementById("nota-painel").textContent = vaga.livre
+      ? "A vaga está livre. A disponibilidade é informativa: a atribuição definitiva acontece na transação do check-in."
+      : "A consulta da vaga não expõe documento, vistoria ou valores. Para esses dados, abra o atendimento e use a leitura explícita permitida ao seu perfil.";
+    painel.hidden = false;
+    fundo.hidden = false;
+    document.getElementById("fechar-painel").focus();
+  }
+
+  function fecharPainel() {
+    if (painel.hidden) return;
+    painel.hidden = true;
+    fundo.hidden = true;
+    vagaSelecionada = null;
+    if (origemFoco && document.contains(origemFoco)) origemFoco.focus();
+    origemFoco = null;
+  }
+
+  painel.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape") { evento.preventDefault(); fecharPainel(); return; }
+    if (evento.key !== "Tab") return;
+    var focaveis = painel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (!focaveis.length) return;
+    var primeiro = focaveis[0];
+    var ultimo = focaveis[focaveis.length - 1];
+    if (evento.shiftKey && document.activeElement === primeiro) { evento.preventDefault(); ultimo.focus(); }
+    else if (!evento.shiftKey && document.activeElement === ultimo) { evento.preventDefault(); primeiro.focus(); }
+  });
+
+  document.getElementById("fechar-painel").addEventListener("click", fecharPainel);
+  fundo.addEventListener("click", fecharPainel);
+  document.getElementById("abrir-atendimento").addEventListener("click", function () {
+    document.getElementById("aviso-selecao").hidden = false;
+    document.getElementById("aviso-selecao").textContent = "Abriria Atendimentos com busca por identificador " + vagaSelecionada.identificador + ", sem carregar documento, vistoria ou valores.";
+  });
+
+  document.querySelectorAll("[data-visualizacao]").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      visualizacao = botao.getAttribute("data-visualizacao");
+      document.querySelectorAll("[data-visualizacao]").forEach(function (item) {
+        item.setAttribute("aria-pressed", String(item === botao));
+      });
+      renderizar();
+    });
+  });
+  document.getElementById("agrupar").addEventListener("change", function (evento) { agrupar = evento.target.checked; renderizar(); });
+  document.getElementById("densidade").addEventListener("change", function (evento) {
+    densidade = evento.target.value;
+    document.getElementById("grade-container").classList.toggle("densidade-compacta", densidade === "compacta");
+    document.getElementById("lista-container").classList.toggle("densidade-compacta", densidade === "compacta");
+  });
+  document.getElementById("colunas").addEventListener("change", function (evento) { colunas = evento.target.value; renderizar(); });
+
+  document.getElementById("filtros").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    filtro = {
+      termo: document.getElementById("filtro-codigo").value.trim().toUpperCase(),
+      situacao: document.getElementById("filtro-situacao").value
+    };
+    estado = visiveis().length ? "normal" : "vazio";
+    document.querySelectorAll("[data-estado]").forEach(function (item) { item.setAttribute("aria-pressed", String(item.getAttribute("data-estado") === "normal")); });
+    renderizar();
+  });
+  document.querySelectorAll('[data-estado]').forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      estado = botao.getAttribute("data-estado");
+      document.querySelectorAll("[data-estado]").forEach(function (item) { item.setAttribute("aria-pressed", String(item === botao)); });
+      renderizar();
+    });
+  });
+  function limpar() {
+    document.getElementById("filtro-codigo").value = "";
+    document.getElementById("filtro-situacao").value = "";
+    filtro = { termo: "", situacao: "" };
+    estado = "normal";
+    document.querySelectorAll("[data-estado]").forEach(function (item) { item.setAttribute("aria-pressed", String(item.getAttribute("data-estado") === "normal")); });
+    renderizar();
+  }
+  document.getElementById("limpar-filtros").addEventListener("click", limpar);
+  document.getElementById("limpar-vazio").addEventListener("click", limpar);
+
+  var botaoAjuda = document.querySelector('[aria-controls="ajuda-vagas"]');
+  var ajuda = document.getElementById("ajuda-vagas");
+  botaoAjuda.addEventListener("click", function () {
+    var aberto = botaoAjuda.getAttribute("aria-expanded") === "true";
+    botaoAjuda.setAttribute("aria-expanded", String(!aberto));
+    ajuda.hidden = aberto;
+  });
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && !ajuda.hidden) { ajuda.hidden = true; botaoAjuda.setAttribute("aria-expanded", "false"); botaoAjuda.focus(); }
+  });
+
+  document.getElementById("alternar-tema").addEventListener("click", function () {
+    var escuro = document.documentElement.getAttribute("data-tema") === "escuro";
+    document.documentElement.setAttribute("data-tema", escuro ? "claro" : "escuro");
+    document.getElementById("rotulo-tema").textContent = escuro ? "Claro" : "Escuro";
+  });
+  document.querySelector(".botao-menu").addEventListener("click", function () {
+    var layout = document.querySelector(".layout-app");
+    var aberto = layout.classList.toggle("menu-movel-aberto");
+    this.setAttribute("aria-expanded", String(aberto));
+    this.setAttribute("aria-label", aberto ? "Fechar menu de navegação" : "Abrir menu de navegação");
+  });
+  document.getElementById("botao-conta").addEventListener("click", function () {
+    var menu = document.getElementById("menu-conta");
+    var aberto = this.getAttribute("aria-expanded") === "true";
+    this.setAttribute("aria-expanded", String(!aberto));
+    menu.hidden = aberto;
+  });
+
+  renderizar();
+})();
+</script>
+</body>
+</html>

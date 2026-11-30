@@ -1,0 +1,442 @@
+<!doctype html>
+<!--
+Source: proposal.md (What Changes), specs/visualizacao-vagas/spec.md, specs/atendimentos/spec.md
+Covered:
+  - Requisito "Seleção de vaga livre em grade no check-in" -> grade de opção única, resumo de livres, erro associado ao grupo, seleção preservada.
+  - Requisito "Seleção de vaga em grade sem reserva" -> aviso de que a seleção não reserva e conflito simulado recarrega as vagas.
+  - Requisito "Acessibilidade e responsividade das grades" -> radios nativos, foco visível, alvos de 44 px, 320 px e nomes acessíveis.
+Not specified (presentational only):
+  - Reused chrome: cabeçalho, menu lateral, dropdown de conta e tema.
+  - Campos de placa, modelo, titular, documento, vistoria e fotos já existentes; o foco desta mudança é a seleção de vaga.
+  - Barra de revisão com "Simular conflito" e "Sem vagas livres"; não faz parte da tela implementada.
+Open questions: none
+-->
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in — seleção de vaga em grade — Gestão de Estacionamento</title>
+<style>
+:root, [data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #f4f7fa; --fundo-alt: #eaf0f6; --superficie: #ffffff; --superficie-2: #f8fafc;
+  --borda: #d6e0ea; --borda-forte: #75879d; --texto: #0f1b2d; --texto-suave: #4c5d72; --texto-fraco: #66788c;
+  --marca: #0b6e99; --marca-forte: #075778; --marca-suave: #e6f4fb; --marca-contraste: #ffffff;
+  --sucesso: #0f6b48; --sucesso-suave: #e7f7ef; --alerta: #855000; --alerta-suave: #fff5e2;
+  --perigo: #a3243b; --perigo-suave: #fdecef; --perigo-contraste: #ffffff; --foco: #075778;
+  --sombra: 0 1px 2px rgba(15,27,45,.06), 0 10px 28px rgba(15,27,45,.06);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #0b1220; --fundo-alt: #0d1626; --superficie: #121c2e; --superficie-2: #172338;
+  --borda: #26364f; --borda-forte: #617a9d; --texto: #e8eef7; --texto-suave: #aab9cc; --texto-fraco: #8da0b7;
+  --marca: #7dd3fc; --marca-forte: #bae6fd; --marca-suave: #0d2a3d; --marca-contraste: #06121f;
+  --sucesso: #86efac; --sucesso-suave: #0c2b1d; --alerta: #fcd34d; --alerta-suave: #2d2208;
+  --perigo: #fda4af; --perigo-suave: #331018; --perigo-contraste: #2a0710; --foco: #7dd3fc;
+  --sombra: 0 1px 2px rgba(0,0,0,.35), 0 12px 34px rgba(0,0,0,.3);
+  --raio: 12px; --raio-pequeno: 9px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.salto-conteudo { position: fixed; top: -60px; left: 12px; z-index: 100; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--borda-forte); border-radius: 8px; color: var(--texto); }
+.salto-conteudo:focus { top: 12px; }
+.faixa-prototipo { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--alerta) 28%, var(--borda)); background: var(--alerta-suave); color: var(--texto); font-size: 12px; }
+.faixa-prototipo button { border: 1px solid var(--borda-forte); border-radius: 999px; background: var(--superficie); color: var(--texto); padding: 1px 8px; font-size: 11px; cursor: pointer; }
+.cabecalho-app { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--superficie) 94%, transparent); border-bottom: 1px solid var(--borda); backdrop-filter: blur(10px); }
+.cabecalho-linha { max-width: 1200px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.marca { display: inline-flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 700; letter-spacing: -.01em; }
+.marca svg { color: var(--marca); }
+.acoes-app { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.botao-menu { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.botao-conta { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px 4px 6px; border: 1px solid var(--borda-forte); border-radius: 10px; background: var(--superficie); color: var(--texto); cursor: pointer; }
+.conta-avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--marca-suave); color: var(--marca-forte); font-size: 12px; font-weight: 750; }
+.conta-nome { font-size: 13px; }
+.layout-app { display: grid; grid-template-columns: 248px minmax(0,1fr); align-items: start; min-height: calc(100dvh - 57px); }
+.menu-lateral { position: sticky; top: 57px; height: calc(100dvh - 57px); border-right: 1px solid var(--borda); background: var(--superficie); padding: 14px 10px; overflow-y: auto; }
+.menu-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 12px; }
+.menu-titulo, .menu-grupo-rotulo { font-size: 11px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-fraco); }
+.botao-menu-lateral { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--borda-forte); border-radius: 9px; background: var(--superficie); color: var(--texto-suave); cursor: pointer; }
+.menu-navegacao { display: grid; gap: 16px; }
+.menu-grupo { display: grid; gap: 2px; }
+.menu-grupo-rotulo { padding: 0 10px 4px; }
+.nav-link { display: flex; align-items: center; gap: 7px; padding: 9px 10px; border-radius: 8px; color: var(--texto-suave); text-decoration: none; font-size: 14px; }
+.nav-link:hover { background: var(--superficie-2); color: var(--texto); }
+.nav-link[aria-current="page"] { background: var(--marca-suave); color: var(--marca-forte); font-weight: 650; }
+.conteudo-app { min-width: 0; }
+.pagina { max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+.cabecalho-pagina { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.olho { margin: 0 0 4px; font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--marca-forte); }
+h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; letter-spacing: -.025em; }
+.contexto { margin: 7px 0 0; max-width: 66ch; color: var(--texto-suave); }
+.acoes-pagina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.botao { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 14px; border-radius: var(--raio-pequeno); border: 1px solid transparent; font-weight: 650; font-size: 14px; text-decoration: none; cursor: pointer; }
+.botao-primario { background: var(--marca); color: var(--marca-contraste); }
+.botao-secundario { background: var(--superficie); border-color: var(--borda-forte); color: var(--texto); }
+.botao-secundario:hover { background: var(--superficie-2); }
+.botao-pequeno { min-height: 34px; padding: 4px 10px; font-size: 13px; }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+.cartao-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 15px 18px; border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+.cartao-cabecalho h2, .cartao-cabecalho h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.cartao-cabecalho p { margin: 3px 0 0; color: var(--texto-suave); font-size: 13px; }
+.cartao-corpo { padding: 18px; }
+.grade-checkin { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(310px,.95fr); gap: 18px; align-items: start; }
+.form-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.campo { display: grid; gap: 5px; }
+.campo-largo { grid-column: 1 / -1; }
+.campo label { font-size: 13px; font-weight: 650; }
+.campo input, .campo textarea { width: 100%; min-height: 42px; padding: 9px 11px; border-radius: var(--raio-pequeno); border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto); }
+.campo textarea { min-height: 104px; resize: vertical; }
+.dica { color: var(--texto-suave); font-size: 12px; }
+.erro { color: var(--perigo); font-size: 12.5px; font-weight: 550; }
+.selecionada { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 9px 12px; border: 1px solid color-mix(in srgb, var(--marca) 30%, var(--borda)); border-radius: var(--raio-pequeno); background: var(--marca-suave); font-size: 13px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie-2); color: var(--texto-suave); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 24%, var(--borda)); color: var(--sucesso); }
+.badge-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); color: var(--marca-forte); }
+.badge-atencao { background: var(--alerta-suave); border-color: color-mix(in srgb, var(--alerta) 30%, var(--borda)); color: var(--alerta); }
+.alerta { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid; border-radius: var(--raio-pequeno); font-size: 13.5px; margin-bottom: 16px; }
+.alerta p { margin: 0; }
+.alerta-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); }
+.alerta-perigo { background: var(--perigo-suave); border-color: color-mix(in srgb, var(--perigo) 32%, var(--borda)); }
+.alerta-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 30%, var(--borda)); }
+.alerta-atencao { background: var(--alerta-suave); border-color: color-mix(in srgb, var(--alerta) 36%, var(--borda)); }
+.campo-vagas { margin: 0; padding: 0; border: 0; min-width: 0; }
+.campo-vagas legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 650; }
+.campo-vagas[aria-invalid="true"] .grade-vagas-livres { outline: 2px solid var(--perigo); outline-offset: 4px; border-radius: 10px; }
+.resumo-vagas { margin: 0 0 10px; color: var(--texto-suave); font-size: 13px; }
+.resumo-vagas strong { color: var(--texto); }
+.grade-vagas-livres { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+.opcao-vaga { position: relative; display: grid; gap: 2px; min-height: 64px; padding: 10px 11px; border: 1px solid var(--borda); border-left: 4px solid var(--sucesso); border-radius: var(--raio-pequeno); background: var(--superficie); cursor: pointer; }
+.opcao-vaga:hover { border-color: var(--marca); background: var(--superficie-2); }
+.opcao-vaga input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-vaga .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+.opcao-vaga .situacao { color: var(--texto-suave); font-size: 11.5px; }
+.opcao-vaga .marca-escolha { position: absolute; top: 8px; right: 8px; display: none; color: var(--marca-forte); }
+.opcao-vaga:has(input:checked) { border-color: var(--marca); border-left-color: var(--marca); background: var(--marca-suave); box-shadow: inset 0 0 0 1px var(--marca); }
+.opcao-vaga:has(input:checked) .marca-escolha { display: block; }
+.opcao-vaga:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.vagas-vazio { padding: 26px 12px; text-align: center; color: var(--texto-suave); font-size: 13px; }
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; color: var(--texto-suave); font-size: 12.5px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.ajuda-wrap { position: relative; display: inline-flex; }
+.ajuda-icone { width: 28px; height: 28px; border: 1px solid var(--borda-forte); border-radius: 50%; background: var(--superficie); color: var(--texto-suave); font-size: 12px; font-weight: 750; cursor: help; }
+.ajuda-icone[aria-expanded="true"] { background: var(--marca-suave); color: var(--marca-forte); }
+.tooltip { position: absolute; top: 36px; right: 0; z-index: 80; width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-pequeno); background: var(--superficie); color: var(--texto); box-shadow: 0 16px 44px rgba(0,0,0,.28); font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 980px) {
+  .layout-app { grid-template-columns: 72px minmax(0,1fr); }
+  .menu-lateral { width: 72px; }
+  .menu-titulo, .menu-grupo-rotulo, .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .nav-link { justify-content: center; padding: 10px 0; }
+  .botao-menu-lateral { display: none; }
+  .grade-checkin { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .conta-nome { display: none; }
+  .pagina { padding: 22px 14px 60px; }
+  .form-grade { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .layout-app { grid-template-columns: 1fr; }
+  .menu-lateral { display: none; }
+  .layout-app.menu-movel-aberto .menu-lateral { display: block; position: fixed; top: 57px; left: 0; bottom: 0; z-index: 60; width: 248px; height: auto; box-shadow: 18px 0 50px rgba(0,0,0,.28); }
+  .layout-app.menu-movel-aberto .nav-link span,
+  .layout-app.menu-movel-aberto .menu-grupo-rotulo,
+  .layout-app.menu-movel-aberto .menu-titulo { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+  .layout-app.menu-movel-aberto .nav-link { justify-content: flex-start; padding: 9px 10px; }
+  .grade-vagas-livres { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+</style>
+</head>
+<body>
+<a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
+<div class="faixa-prototipo" role="note">
+  <strong>Protótipo navegável</strong> · dados sintéticos
+  <span aria-hidden="true">·</span>
+  <button type="button" id="simular-conflito">Simular conflito na vaga escolhida</button>
+  <button type="button" id="simular-vazio">Sem vagas livres</button>
+  <button type="button" id="restaurar-vagas">Restaurar vagas</button>
+</div>
+
+<header class="cabecalho-app">
+  <div class="cabecalho-linha">
+    <a class="marca" href="consulta-vagas.html" aria-label="Gestão de Estacionamento — início">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+      Gestão de Estacionamento
+    </a>
+    <div class="acoes-app">
+      <button type="button" class="botao-menu" aria-label="Abrir menu de navegação">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <button type="button" class="botao-conta" aria-label="Abrir ações da conta">
+        <span class="conta-avatar" aria-hidden="true">M</span>
+        <span class="conta-nome">Marina Alves</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="layout-app">
+  <aside class="menu-lateral" aria-label="Menu principal">
+    <div class="menu-topo">
+      <span class="menu-titulo">Menu</span>
+      <button type="button" class="botao-menu-lateral" aria-label="Recolher menu lateral">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 18l-6-6 6-6M3 12h12"/></svg>
+      </button>
+    </div>
+    <nav class="menu-navegacao" aria-label="Navegação principal">
+      <div class="menu-grupo">
+        <span class="menu-grupo-rotulo">Operação</span>
+        <a class="nav-link" href="consulta-vagas.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Área de trabalho</span></a>
+        <a class="nav-link" href="consulta-vagas.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg><span>Vagas</span></a>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg><span>Atendimentos</span></a>
+        <a class="nav-link" href="#" aria-current="page"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 2v4M16 2v4"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M12 14v4M10 16h4"/></svg><span>Check-in</span></a>
+        <a class="nav-link" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Fila de retiradas</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <main id="conteudo" class="conteudo-app">
+    <div class="pagina">
+      <div class="cabecalho-pagina">
+        <div>
+          <p class="olho">Operação</p>
+          <h1>Check-in</h1>
+          <p class="contexto">Registre o veículo, a vistoria e a vaga em uma única entrada.</p>
+        </div>
+        <div class="acoes-pagina">
+          <div class="ajuda-wrap">
+            <button type="button" class="ajuda-icone" aria-label="Como funciona a escolha da vaga" aria-expanded="false" aria-controls="ajuda-checkin">?</button>
+            <div class="tooltip" id="ajuda-checkin" role="tooltip" hidden>
+              <strong style="display:block;margin-bottom:4px">Escolha da vaga</strong>
+              <p style="margin:0">A seleção não reserva a vaga. A atribuição definitiva acontece na transação do servidor. Se outra entrada ocupar a vaga antes da confirmação, o sistema pede outra escolha.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resumo-erro" class="alerta alerta-perigo" role="alert" tabindex="-1" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <div><strong>Corrija os campos destacados antes de confirmar.</strong><p id="detalhe-erro">Escolha uma vaga livre e preencha os campos obrigatórios.</p></div>
+      </div>
+
+      <div id="alerta-conflito" class="alerta alerta-atencao" role="alert" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+        <p>A vaga escolhida foi ocupada por outra entrada. As vagas livres foram recarregadas; escolha outra vaga.</p>
+      </div>
+
+      <div id="alerta-sucesso" class="alerta alerta-sucesso" role="status" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg>
+        <div><strong>Entrada confirmada.</strong><p id="texto-sucesso">Vaga A-01 · identificador AT-2026-000203.</p></div>
+      </div>
+
+      <div class="grade-checkin">
+        <section class="cartao" aria-labelledby="titulo-form">
+          <div class="cartao-cabecalho">
+            <div><h2 id="titulo-form">Dados da entrada</h2><p>A vaga é confirmada junto com os demais dados.</p></div>
+            <span class="badge badge-info">Tarifa vigente · R$ 20,00</span>
+          </div>
+          <div class="cartao-corpo">
+            <form class="form-grade" id="form-checkin" novalidate>
+              <div class="campo">
+                <label for="placa">Placa <span style="color:var(--perigo)">*</span></label>
+                <input id="placa" class="mono" autocomplete="off" placeholder="ABC1D23" required>
+              </div>
+              <div class="campo">
+                <label for="modelo">Modelo <span style="color:var(--perigo)">*</span></label>
+                <input id="modelo" placeholder="Honda City prata" required>
+              </div>
+              <div class="campo">
+                <label for="titular">Titular <span style="color:var(--perigo)">*</span></label>
+                <input id="titular" placeholder="João da Silva" required>
+              </div>
+              <div class="campo">
+                <label for="documento">Documento <span style="color:var(--perigo)">*</span></label>
+                <input id="documento" placeholder="000.000.000-00" required>
+              </div>
+              <div class="campo campo-largo">
+                <label for="vistoria">Vistoria de entrada <span style="color:var(--perigo)">*</span></label>
+                <textarea id="vistoria" placeholder="Descreva as condições do veículo" required></textarea>
+                <span class="dica">O texto é obrigatório; as fotos são opcionais.</span>
+              </div>
+              <div class="campo campo-largo">
+                <label for="fotos">Fotos da entrada (opcional)</label>
+                <input id="fotos" type="file" multiple accept="image/jpeg,image/png,image/webp">
+              </div>
+              <div class="campo campo-largo">
+                <div class="selecionada" id="vaga-escolhida" hidden>
+                  <span>Vaga escolhida:</span>
+                  <strong class="mono" id="vaga-escolhida-codigo">—</strong>
+                  <span class="badge badge-info">Não reservada</span>
+                </div>
+              </div>
+              <div class="campo campo-largo">
+                <button type="submit" class="botao botao-primario">Confirmar entrada</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="cartao" aria-labelledby="titulo-vagas-checkin">
+          <div class="cartao-cabecalho">
+            <div><h2 id="titulo-vagas-checkin">Vagas livres</h2><p>Selecione uma opção; a escolha não reserva.</p></div>
+            <span class="badge badge-sucesso" id="contador-vagas">12 livres</span>
+          </div>
+          <div class="cartao-corpo">
+            <fieldset class="campo-vagas" id="grupo-vagas" aria-describedby="dica-vagas erro-vagas">
+              <legend>Escolha uma vaga livre <span style="color:var(--perigo)">*</span></legend>
+              <p class="resumo-vagas" id="dica-vagas"><strong>12</strong> vagas disponíveis nesta página. A seleção não reserva.</p>
+              <p class="erro" id="erro-vagas" hidden>Escolha uma vaga livre para confirmar a entrada.</p>
+              <div class="grade-vagas-livres" id="grade-livres"></div>
+              <div class="vagas-vazio" id="vagas-vazio" hidden>Nenhuma vaga livre nesta página. Atualize a consulta para tentar novamente.</div>
+              <nav class="paginacao" aria-label="Paginação de vagas livres">
+                <button type="button" class="botao botao-secundario botao-pequeno" disabled>Anterior</button>
+                <span>Página 1 de 1 · 12 vaga(s)</span>
+                <button type="button" class="botao botao-secundario botao-pequeno" disabled>Próxima</button>
+              </nav>
+            </fieldset>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var vagas = [
+    "A-01", "A-03", "A-04", "A-06",
+    "B-01", "B-03", "B-04", "B-06",
+    "C-01", "C-02", "C-04", "102"
+  ];
+  var vagasOriginais = vagas.slice();
+  var selecionada = null;
+
+  var grade = document.getElementById("grade-livres");
+  var grupo = document.getElementById("grupo-vagas");
+  var contador = document.getElementById("contador-vagas");
+  var resumo = document.getElementById("dica-vagas");
+  var erroVagas = document.getElementById("erro-vagas");
+  var vazio = document.getElementById("vagas-vazio");
+  var escolhida = document.getElementById("vaga-escolhida");
+  var escolhidaCodigo = document.getElementById("vaga-escolhida-codigo");
+  var resumoErro = document.getElementById("resumo-erro");
+  var detalheErro = document.getElementById("detalhe-erro");
+  var alertaConflito = document.getElementById("alerta-conflito");
+  var alertaSucesso = document.getElementById("alerta-sucesso");
+
+  function renderizar() {
+    grade.innerHTML = vagas.map(function (codigo) {
+      return '<label class="opcao-vaga">' +
+        '<input type="radio" name="vaga" value="' + codigo + '"' + (selecionada === codigo ? " checked" : "") + '>' +
+        '<span class="codigo">' + codigo + '</span>' +
+        '<span class="situacao">Livre</span>' +
+        '<svg class="marca-escolha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg>' +
+        '</label>';
+    }).join("");
+    contador.textContent = vagas.length + (vagas.length === 1 ? " livre" : " livres");
+    resumo.innerHTML = "<strong>" + vagas.length + "</strong> vagas disponíveis nesta página. A seleção não reserva.";
+    vazio.hidden = vagas.length > 0;
+    grade.hidden = vagas.length === 0;
+    if (selecionada && vagas.indexOf(selecionada) < 0) {
+      selecionada = null;
+      escolhida.hidden = true;
+    }
+    grade.querySelectorAll("input").forEach(function (input) {
+      input.addEventListener("change", function () {
+        selecionada = input.value;
+        escolhidaCodigo.textContent = selecionada;
+        escolhida.hidden = false;
+        grupo.setAttribute("aria-invalid", "false");
+        erroVagas.hidden = true;
+      });
+    });
+  }
+
+  document.getElementById("form-checkin").addEventListener("submit", function (evento) {
+    evento.preventDefault();
+    var campos = ["placa", "modelo", "titular", "documento", "vistoria"];
+    var faltando = campos.filter(function (id) { return !document.getElementById(id).value.trim(); });
+    var vagaFaltando = !selecionada;
+    resumoErro.hidden = true;
+    alertaSucesso.hidden = true;
+    grupo.setAttribute("aria-invalid", "false");
+    erroVagas.hidden = true;
+    if (vagaFaltando || faltando.length) {
+      var mensagens = [];
+      if (faltando.length) mensagens.push("preencher os campos obrigatórios");
+      if (vagaFaltando) mensagens.push("escolher uma vaga livre");
+      detalheErro.textContent = "É necessário " + mensagens.join(" e ") + " antes de confirmar.";
+      resumoErro.hidden = false;
+      resumoErro.focus();
+      if (vagaFaltando) {
+        grupo.setAttribute("aria-invalid", "true");
+        erroVagas.hidden = false;
+      }
+      return;
+    }
+    alertaSucesso.hidden = false;
+    document.getElementById("texto-sucesso").textContent = "Vaga " + selecionada + " · identificador AT-2026-000203. A ocupação foi confirmada na mesma transação.";
+  });
+
+  document.getElementById("simular-conflito").addEventListener("click", function () {
+    if (!selecionada) {
+      alertaConflito.hidden = false;
+      alertaConflito.querySelector("p").textContent = "Escolha uma vaga antes de simular o conflito.";
+      return;
+    }
+    vagas = vagas.filter(function (codigo) { return codigo !== selecionada; });
+    selecionada = null;
+    escolhida.hidden = true;
+    alertaSucesso.hidden = true;
+    alertaConflito.hidden = false;
+    alertaConflito.querySelector("p").textContent = "A vaga escolhida foi ocupada por outra entrada. As vagas livres foram recarregadas; escolha outra vaga.";
+    renderizar();
+  });
+
+  document.getElementById("simular-vazio").addEventListener("click", function () {
+    vagas = [];
+    selecionada = null;
+    escolhida.hidden = true;
+    alertaConflito.hidden = true;
+    renderizar();
+  });
+
+  document.getElementById("restaurar-vagas").addEventListener("click", function () {
+    vagas = vagasOriginais.slice();
+    selecionada = null;
+    escolhida.hidden = true;
+    alertaConflito.hidden = true;
+    alertaSucesso.hidden = true;
+    renderizar();
+  });
+
+  var botaoAjuda = document.querySelector('[aria-controls="ajuda-checkin"]');
+  var ajuda = document.getElementById("ajuda-checkin");
+  botaoAjuda.addEventListener("click", function () {
+    var aberto = botaoAjuda.getAttribute("aria-expanded") === "true";
+    botaoAjuda.setAttribute("aria-expanded", String(!aberto));
+    ajuda.hidden = aberto;
+  });
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && !ajuda.hidden) { ajuda.hidden = true; botaoAjuda.setAttribute("aria-expanded", "false"); botaoAjuda.focus(); }
+  });
+  document.querySelector(".botao-menu").addEventListener("click", function () {
+    var layout = document.querySelector(".layout-app");
+    var aberto = layout.classList.toggle("menu-movel-aberto");
+    this.setAttribute("aria-expanded", String(aberto));
+    this.setAttribute("aria-label", aberto ? "Fechar menu de navegação" : "Abrir menu de navegação");
+  });
+
+  renderizar();
+})();
+</script>
+</body>
+</html>

@@ -233,7 +233,7 @@ test.describe.serial('Fase 2 — preparação, entrada e consulta', () => {
     await page.locator('#titular').fill('Titular E2E');
     await page.locator('#documento').fill('111.222.333-44');
     await page.locator('#vistoria').fill('Vistoria E2E da entrada.');
-    await page.locator('#vaga').selectOption(vaga.id);
+    await page.locator(`.opcao-vaga:has(input[value="${vaga.id}"])`).click();
 
     await page.getByRole('button', { name: 'Registrar entrada' }).click();
     await expect(page.getByRole('heading', { name: 'Resultado incerto' })).toBeVisible();

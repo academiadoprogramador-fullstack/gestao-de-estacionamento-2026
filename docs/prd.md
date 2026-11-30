@@ -14,6 +14,8 @@
 
 **Planejamento da Fase 4 (16/11/2026):** o recorte da entrega, da vistoria de saída, do consumo de exceções e da liberação de vaga está detalhado na seção 5.5. Ele deriva dos requisitos RF-05/09/10/11 e RNF-01–04/07 e da fronteira deixada explícita na Fase 3, sem nova regra comercial. O detalhamento documental não executa testes, entrega, liberação ou publicação.
 
+**Planejamento do refinamento visual (30/11/2026):** a seção 5.7 registra o recorte de aparência, hierarquia e linguagem que antecede os relatórios e a publicação da Fase 6. Ele não cria requisito funcional nem altera regras; organiza a apresentação das telas já especificadas e será verificado por testes e revisão de acessibilidade durante a implementação.
+
 **Desenvolvimento local:** `compose.yml` na raiz deverá iniciar **somente a infraestrutura local, inicialmente SQL Server Developer**; API e Angular rodarão no host, com depuração/recarga e User Secrets. Exclusivamente em `Development`, o backend deve validar previamente a configuração, aplicar **todas as migrations versionadas pendentes automaticamente** e, **imediatamente após a aplicação bem-sucedida das migrations**, provisionar idempotentemente as três contas sintéticas dos perfis fixos; somente depois poderá aceitar requisições. E-mails e senhas de cada conta serão fornecidos por User Secrets; `appsettings.Development.json` não conterá a seção `ContasSinteticas`. A criação não poderá atualizar e-mail, senha, perfis ou estado de contas existentes. Parâmetros não sensíveis permanecem em `appsettings*.json`. Falhas de banco/configuração/migração/provisionamento impedem a inicialização. Em Testing, a preparação do banco pertence aos testes; publicação usa migração controlada e provisionamento inicial separado, sem bootstrap automático. Aceite: SQL iniciado pelo Compose e catálogo vazio recebem esquema e contas ao iniciar API; reinício não duplica nem modifica contas existentes; migration nova é aplicada antes do provisionamento; falha em qualquer etapa impede tráfego; fora de Development não há migração nem seed automático pelo backend.
 
 ## 1. Resumo executivo
@@ -135,6 +137,21 @@ Acrescentar RF-13 às vistorias de check-in e checkout, após o P0 textual e ant
 
 **Aceite adicional:** anexar/consultar fotos nas duas vistorias; aceitar zero fotos; rejeitar formato inválido, arquivo excessivo e sexto anexo sob concorrência; comprovar normalização, remoção de EXIF/GPS, isolamento, idempotência e bloqueio nos marcos. Falha isolada do R2 não deve bloquear P0 textual. Avisar aos **70%** e suspender operações que excederiam **80%** da franquia correspondente de bytes/Classes A/B, somando ambientes e cópias em nuvem. Ao limitar leitura de fotos, informar indisponibilidade; conferir consumo da conta sem presumir trava de cobrança.
 
+### 5.7. Refinamento visual e de linguagem antes da Fase 6
+
+Recorte de aparência e interação aplicado a todas as telas da SPA antes dos relatórios e da publicação da Fase 6. Não altera regras comerciais, permissões, contratos da API, cálculos, retenção ou fluxos de segurança; reorganiza apenas hierarquia, linguagem e apresentação já existentes.
+
+- **Objetivo:** reduzir a sobrecarga cognitiva causada por explicações longas e repetidas no corpo das telas, tornando a próxima ação evidente e preservando o acesso às regras completas.
+- **Uma tarefa principal por tela:** cabeçalho com título e, quando necessário, uma única frase curta de contexto; ações secundárias não competem visualmente com a ação principal. Cada tela deve indicar o que fazer sem exigir leitura de parágrafos técnicos.
+- **Divulgação progressiva por tooltip:** detalhes de regra, segurança, imutabilidade, idempotência e funcionamento interno passam para um tooltip contextual compacto, acionado por ícone `?` (explicação) ou `!` (atenção/limitação) ao lado do título, campo ou ação relacionada. O tooltip abre por hover, foco de teclado e clique/toque, fecha com Escape, perda de foco ou clique fora e não ocupa uma seção própria no layout. Erros, bloqueios e pendências que impedem concluir a tarefa permanecem visíveis e textuais.
+- **Linguagem operacional:** textos visíveis usam o vocabulário da operação e evitam termos de implementação; mensagens informam o que ocorreu, o impacto e a próxima ação. Avisos repetidos entre cabeçalho, dica e rodapé são consolidados em um único ponto.
+- **Sistema visual único:** tokens de cor, tipografia, espaçamento, raio e foco, além de componentes compartilhados para página, seção, formulário, alerta, estado e tabela. As telas deixam de repetir combinações isoladas de utilitários.
+- **Temas claro e escuro:** ambos disponíveis em todas as telas, com equivalência de contraste, hierarquia e significado; o tema inicial acompanha a preferência do sistema e pode ser alternado manualmente. A preferência de tema pode ser persistida localmente por não ser dado sensível; JWT, refresh e dados de sessão continuam exclusivamente em memória.
+- **Acessibilidade:** alvo WCAG 2.2 AA nos dois temas, com foco visível, operação por teclado, nomes acessíveis, conteúdo sem perda em zoom de 200%, layout utilizável a partir de 320 px, respeito a movimento reduzido e estados nunca comunicados apenas por cor.
+- **Escopo técnico:** Angular 22 e Tailwind CSS 4.3.5 já adotados, sem Angular Material, biblioteca de componentes adicional ou serviço externo. A refatoração preserva os comportamentos cobertos pelas especificações existentes e atualiza testes afetados por rótulos e estrutura.
+
+**Aceite:** todas as telas de login, área de trabalho, vagas, atendimentos, check-in, fila, pedido, caixa, entrega, tarifas, funcionários e acesso negado usam o sistema visual e a linguagem definidos; não há explicação técnica duplicada no caminho principal nem seções separadas de tutorial; os tooltips `?`/`!` são alcançáveis e operáveis por teclado e toque, com ícones compactos e alvo de toque acessível; temas claro e escuro mantêm contraste e estados; nenhuma regra, permissão, cálculo, leitura sensível ou garantia de sessão é alterada; suítes Vitest e Playwright permanecem verdes após atualização de seletores e textos. **Limites:** não inclui relatórios da Fase 6, redesenho de fluxo de negócio, novos campos, novas rotas, temas por perfil, biblioteca de design externa ou uso de dados reais.
+
 ## 6. Jornadas e casos de uso
 
 1. **Preparação:** administrador cadastra vagas e tarifa e atribui perfis aos funcionários; sem tarifa ou vagas disponíveis não se conclui entrada que exige vaga.
@@ -244,6 +261,7 @@ Não restam decisões de escopo em aberto para esta base. As atividades abaixo s
 | Responsável | Atividade | Momento e evidência |
 | --- | --- | --- |
 | Tiago / implementação | Criar/testar funcionalidades, segurança, acessibilidade e exemplos de fronteira | Fases 1–5; resultados rastreáveis a RF/RNF, sem reaproveitar relatos de execução inexistentes |
+| Tiago / implementação | Refinar aparência, hierarquia e linguagem de todas as telas antes dos relatórios | Pré-Fase 6, conforme §5.7; evidências de temas, acessibilidade e suítes atualizadas |
 | Tiago / publicação | Verificar elegibilidade/região/cotas, configurar recursos gratuitos e contas/dados sintéticos | Fase 6; plano de custo zero verificável, sem upgrade pago automático |
 | Tiago / qualidade | Medir perfil de teste e baseline de retirada simulada; revisar teclado/tecnologia assistiva | Antes da publicação; registrar ambiente, métricas e limitações, sem alegar conformidade já obtida |
 | Tiago / operação acadêmica | Exercitar backup/restore/expiração e revisar diariamente cotas/falhas/cópias | Antes e durante publicação; registro de exercício RPO/RTO e checklist diário |

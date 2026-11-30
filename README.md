@@ -346,10 +346,17 @@ A tela de atendimentos e a tela de pedido listam os atendimentos ainda em aberto
 - O detalhe e o histórico do atendimento incluem a retirada, mas o Manobrista continua sem finanças, conferência, autorizações, justificativas, documento completo ou vistoria.
 - A migração `20261119160017_Fase3RetiradaCaixa` é aditiva e não altera dados das fases anteriores. Limitações e evidências estão em [Fase 3 — retirada e caixa](docs/fases/fase-3.md).
 
+### Aparência e temas
+
+A interface usa um sistema visual com tokens e componentes compartilhados. O tema inicial acompanha a preferência do sistema e pode ser alternado pelo botão **Tema** no cabeçalho; apenas a preferência visual é gravada localmente. JWT, refresh e dados de sessão continuam somente em memória.
+
+As explicações de regra e segurança ficam em tooltips acionados por `?` ou `!`, sem blocos de tutorial separados. As diretrizes de tokens, componentes, linguagem e acessibilidade estão em [Experiência visual e linguagem](docs/experiencia-visual.md).
+
 ## Documentação
 
 - [Requisitos do produto — PRD](docs/prd.md): escopo, jornadas, regras de negócio e critérios de aceite.
 - [Desenho técnico — TDD](docs/tdd.md): arquitetura, configuração, segurança e infraestrutura local.
+- [Experiência visual e linguagem](docs/experiencia-visual.md): tokens, temas, componentes, tooltips e regras de copy.
 - [Sessão, autenticação e CORS](docs/sessao-autenticacao.md): contratos HTTP, claims, erros, rotação de chaves e bootstrap.
 - [Fase 1 — fundação e infraestrutura local](docs/fases/fase-1.md): implementação, bootstrap, autenticação, sessão, evidências e limitações.
 - [Fase 2 — preparação e entrada](docs/fases/fase-2.md): escopo, endpoints, verificações, acessibilidade e limitações.

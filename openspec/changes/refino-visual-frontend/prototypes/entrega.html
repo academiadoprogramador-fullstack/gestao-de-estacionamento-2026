@@ -1,0 +1,495 @@
+<!doctype html>
+<!--
+Source: proposal.md (What Changes), specs/experiencia-visual/spec.md
+Covered:
+  - Requisito "Hierarquia e ação principal" -> "Revisar e confirmar entrega" como ação principal
+  - Requisito "Ajuda contextual por ícone com tooltip" -> ícones "?" na vistoria e "!" na confirmação; prontidão visível
+  - Requisito "Linguagem operacional" -> estado "Pronta", saldo e vaga em linguagem de operação
+  - Requisito "Componentes e estados consistentes" -> checklist, diálogo focado, recibo de sucesso
+  - Requisito "Acessibilidade e preservação de comportamento" -> diálogo com foco, Escape, confirmação explícita
+Not specified (presentational only):
+  - Reused chrome: shell e navegação agrupada
+  - Dados sintéticos de veículo, horários e responsável
+Open questions: none
+-->
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrega do veículo — Gestão de Estacionamento</title>
+<style>
+:root, [data-tema="claro"] {
+  color-scheme: light;
+  --fundo: #f4f7fa;
+  --fundo-alt: #eaf0f6;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borda: #d6e0ea;
+  --borda-forte: #b6c5d6;
+  --texto: #0f1b2d;
+  --texto-suave: #4c5d72;
+  --texto-fraco: #66788c;
+  --marca: #0b6e99;
+  --marca-forte: #075778;
+  --marca-suave: #e6f4fb;
+  --marca-contraste: #ffffff;
+  --sucesso: #0f6b48;
+  --sucesso-suave: #e7f7ef;
+  --sucesso-contraste: #ffffff;
+  --alerta: #855000;
+  --alerta-suave: #fff5e2;
+  --perigo: #a3243b;
+  --perigo-suave: #fdecef;
+  --perigo-contraste: #ffffff;
+  --foco: #075778;
+  --sombra: 0 1px 2px rgba(15, 27, 45, 0.06), 0 10px 28px rgba(15, 27, 45, 0.06);
+  --raio: 12px;
+  --raio-pequeno: 9px;
+}
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #0b1220;
+  --fundo-alt: #0d1626;
+  --superficie: #121c2e;
+  --superficie-2: #172338;
+  --borda: #26364f;
+  --borda-forte: #3b4f6d;
+  --texto: #e8eef7;
+  --texto-suave: #aab9cc;
+  --texto-fraco: #8da0b7;
+  --marca: #7dd3fc;
+  --marca-forte: #bae6fd;
+  --marca-suave: #0d2a3d;
+  --marca-contraste: #06121f;
+  --sucesso: #86efac;
+  --sucesso-suave: #0c2b1d;
+  --sucesso-contraste: #06120c;
+  --alerta: #fcd34d;
+  --alerta-suave: #2d2208;
+  --perigo: #fda4af;
+  --perigo-suave: #331018;
+  --perigo-contraste: #2a0710;
+  --foco: #7dd3fc;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 34px rgba(0, 0, 0, 0.3);
+  --raio: 12px;
+  --raio-pequeno: 9px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+a { color: var(--marca); }
+button, input, select, textarea { font: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.salto-conteudo {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  background: var(--superficie); color: var(--texto); padding: 10px 14px; border-radius: 8px;
+}
+.salto-conteudo:focus { top: 12px; }
+.faixa-prototipo { background: var(--alerta-suave); border-bottom: 1px solid color-mix(in srgb, var(--alerta) 28%, var(--borda)); color: var(--texto); padding: 5px 12px; text-align: center; font-size: 12px; }
+.cabecalho-app {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--superficie) 94%, transparent);
+  border-bottom: 1px solid var(--borda);
+  backdrop-filter: blur(10px);
+}
+.cabecalho-linha {
+  max-width: 1200px; margin: 0 auto; padding: 10px 20px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.marca { display: inline-flex; align-items: center; gap: 9px; color: var(--texto); text-decoration: none; font-weight: 700; letter-spacing: -0.01em; }
+.marca svg { color: var(--marca); }
+.nav-principal { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; overflow-x: auto; padding: 2px; }
+.nav-grupo { display: flex; align-items: center; gap: 2px; flex: none; }
+.nav-rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-fraco); margin-right: 5px; white-space: nowrap; }
+.nav-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 8px; color: var(--texto-suave); text-decoration: none; white-space: nowrap; font-size: 13.5px; }
+.nav-link:hover { background: var(--superficie-2); color: var(--texto); }
+.nav-link[aria-current="page"] { background: var(--marca-suave); color: var(--marca-forte); font-weight: 650; }
+.acoes-app { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.usuario { font-size: 13px; color: var(--texto-suave); white-space: nowrap; }
+.botao-tema {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px;
+  border: 1px solid var(--borda); background: var(--superficie); color: var(--texto-suave);
+  border-radius: 9px; padding: 6px 10px; cursor: pointer; font-size: 13px;
+}
+.botao-tema:hover { border-color: var(--borda-forte); color: var(--texto); }
+.botao-tema .tema-escuro-icone { display: none; }
+[data-tema="escuro"] .botao-tema .tema-claro-icone { display: none; }
+[data-tema="escuro"] .botao-tema .tema-escuro-icone { display: inline-flex; }
+.pagina { max-width: 1200px; margin: 0 auto; padding: 30px 20px 70px; }
+.cabecalho-pagina { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 22px; }
+.olho { margin: 0 0 4px; font-size: 11px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: var(--marca-forte); }
+h1 { margin: 0; font-size: clamp(1.55rem, 2.4vw, 2rem); line-height: 1.18; letter-spacing: -0.025em; }
+.contexto { margin: 7px 0 0; max-width: 66ch; color: var(--texto-suave); }
+.acoes-pagina { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grade { display: grid; gap: 18px; }
+.grade-2 { grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.85fr); align-items: start; }
+.grade-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra); overflow: hidden; }
+.cartao-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 15px 18px; border-bottom: 1px solid var(--borda); }
+.cartao-cabecalho h2, .cartao-cabecalho h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.cartao-cabecalho p { margin: 3px 0 0; color: var(--texto-suave); font-size: 13px; }
+.cartao-corpo { padding: 18px; }
+.cartao-corpo > :first-child { margin-top: 0; }
+.cartao-corpo > :last-child { margin-bottom: 0; }
+.metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.metrica { background: var(--superficie-2); border: 1px solid var(--borda); border-radius: var(--raio-pequeno); padding: 13px 14px; }
+.metrica dt { margin: 0; color: var(--texto-suave); font-size: 12px; font-weight: 650; }
+.metrica dd { margin: 3px 0 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+.metrica.destaque { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 35%, var(--borda)); }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 8px 14px; border-radius: var(--raio-pequeno);
+  border: 1px solid transparent; font-weight: 650; font-size: 14px; text-decoration: none; cursor: pointer;
+}
+.botao:disabled { opacity: 0.55; cursor: not-allowed; }
+.botao-primario { background: var(--marca); color: var(--marca-contraste); }
+.botao-primario:hover:not(:disabled) { background: var(--marca-forte); }
+.botao-secundario { background: var(--superficie); border-color: var(--borda); color: var(--texto); }
+.botao-secundario:hover:not(:disabled) { border-color: var(--borda-forte); background: var(--superficie-2); }
+.botao-perigo { background: var(--perigo); color: var(--perigo-contraste); }
+.botao-texto { background: transparent; color: var(--marca-forte); padding-inline: 6px; }
+.botao-pequeno { min-height: 32px; padding: 4px 10px; font-size: 13px; }
+.campo { display: grid; gap: 5px; }
+.campo > label, .campo legend { font-size: 13px; font-weight: 650; color: var(--texto); }
+.campo input, .campo select, .campo textarea {
+  width: 100%; min-height: 42px; padding: 9px 11px; border-radius: var(--raio-pequeno);
+  border: 1px solid var(--borda-forte); background: var(--superficie); color: var(--texto);
+}
+.campo textarea { min-height: 108px; resize: vertical; }
+.campo input:focus, .campo select:focus, .campo textarea:focus { border-color: var(--marca); }
+.campo .dica { color: var(--texto-suave); font-size: 12px; }
+.campo .erro { color: var(--perigo); font-size: 12.5px; font-weight: 550; }
+.linha-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: start; }
+.obrigatorio { color: var(--perigo); }
+.alerta { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border: 1px solid; border-radius: var(--raio-pequeno); font-size: 13.5px; }
+.alerta p { margin: 0; }
+.alerta svg { flex: none; margin-top: 1px; }
+.alerta-info { background: var(--marca-suave); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); color: var(--texto); }
+.alerta-sucesso { background: var(--sucesso-suave); border-color: color-mix(in srgb, var(--sucesso) 30%, var(--borda)); color: var(--texto); }
+.alerta-atencao { background: var(--alerta-suave); border-color: color-mix(in srgb, var(--alerta) 36%, var(--borda)); color: var(--texto); }
+.alerta-perigo { background: var(--perigo-suave); border-color: color-mix(in srgb, var(--perigo) 32%, var(--borda)); color: var(--texto); }
+.icone-sucesso { color: var(--sucesso); }
+.icone-atencao { color: var(--alerta); }
+.icone-perigo { color: var(--perigo); }
+.icone-info { color: var(--marca); }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 650; white-space: nowrap; background: var(--superficie-2); color: var(--texto-suave);
+  border: 1px solid var(--borda);
+}
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge-sucesso { background: var(--sucesso-suave); color: var(--sucesso); border-color: color-mix(in srgb, var(--sucesso) 24%, var(--borda)); }
+.badge-atencao { background: var(--alerta-suave); color: var(--alerta); border-color: color-mix(in srgb, var(--alerta) 30%, var(--borda)); }
+.badge-perigo { background: var(--perigo-suave); color: var(--perigo); border-color: color-mix(in srgb, var(--perigo) 26%, var(--borda)); }
+.badge-info { background: var(--marca-suave); color: var(--marca-forte); border-color: color-mix(in srgb, var(--marca) 28%, var(--borda)); }
+.ajuda-wrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.ajuda-icone {
+  position: relative; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--texto-suave); font-size: 11.5px; font-weight: 750;
+  display: inline-grid; place-items: center; line-height: 1; cursor: help;
+}
+.ajuda-icone::before {
+  content: ""; position: absolute; inset: 2px; border: 1px solid currentColor;
+  border-radius: 50%; background: var(--superficie); z-index: 0;
+}
+.ajuda-glifo { position: relative; z-index: 1; }
+.ajuda-icone:hover, .ajuda-icone[aria-expanded="true"] { color: var(--marca-forte); }
+.ajuda-icone:hover::before, .ajuda-icone[aria-expanded="true"]::before { background: var(--marca-suave); }
+.ajuda-icone.atencao { color: var(--alerta); }
+.ajuda-icone.atencao:hover, .ajuda-icone.atencao[aria-expanded="true"] { color: var(--alerta); }
+.ajuda-icone.atencao:hover::before, .ajuda-icone.atencao[aria-expanded="true"]::before { background: var(--alerta-suave); }
+.tooltip {
+  position: fixed; z-index: 80; width: min(320px, calc(100vw - 24px));
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-pequeno); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.28);
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+}
+.tooltip-titulo { display: block; margin-bottom: 4px; font-weight: 700; }
+.tooltip ul { margin: 0; padding-left: 16px; }
+.tooltip li + li { margin-top: 4px; }
+.tabela-rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+caption { padding: 0 0 8px; text-align: left; color: var(--texto-suave); font-size: 12px; }
+th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-fraco); font-weight: 700; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--superficie-2); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }
+.lista-limpa { list-style: none; margin: 0; padding: 0; }
+.lista-itens > li { display: flex; justify-content: space-between; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--borda); }
+.lista-itens > li:last-child { border-bottom: 0; }
+.lista-itens h3 { margin: 0; font-size: 14px; }
+.lista-itens p { margin: 3px 0 0; color: var(--texto-suave); font-size: 12.5px; }
+.estado-vazio { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 34px 18px; color: var(--texto-suave); }
+.estado-vazio strong { color: var(--texto); }
+.estado-vazio p { margin: 0; max-width: 48ch; }
+.carregando { display: flex; align-items: center; gap: 9px; color: var(--texto-suave); font-size: 13.5px; }
+.girando { animation: girar 1s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.abas { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--borda); margin-bottom: 18px; }
+.aba { border: 0; background: transparent; color: var(--texto-suave); padding: 9px 12px; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: 600; }
+.aba[aria-selected="true"] { color: var(--marca-forte); background: var(--marca-suave); }
+.painel[hidden] { display: none; }
+.dialogo-fundo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: rgba(4, 10, 20, 0.62); }
+.dialogo { width: min(460px, 100%); background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: 0 24px 70px rgba(0,0,0,.35); padding: 20px; }
+.dialogo h2 { margin: 0; font-size: 1.1rem; }
+.dialogo p { color: var(--texto-suave); }
+.dialogo-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.rodape-nota { margin-top: 20px; color: var(--texto-fraco); font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 960px) {
+  .grade-2, .grade-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .cabecalho-linha { padding: 9px 14px; gap: 10px; }
+  .nav-principal { order: 3; flex-basis: 100%; padding-bottom: 2px; }
+  .nav-rotulo { display: none; }
+  .usuario { display: none; }
+  .pagina { padding: 22px 14px 50px; }
+  .cabecalho-pagina { margin-bottom: 16px; }
+  .acoes-pagina { width: 100%; }
+  .acoes-pagina .botao { flex: 1; }
+  .cartao-cabecalho, .cartao-corpo { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition: none !important; }
+}
+</style>
+<script>
+(function () {
+  try {
+    var salvo = localStorage.getItem("estacionamento.tema");
+    var sistema = window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+    document.documentElement.dataset.tema = salvo === "claro" || salvo === "escuro" ? salvo : sistema;
+  } catch (e) { document.documentElement.dataset.tema = "claro"; }
+})();
+</script>
+</head>
+<body>
+<a class="salto-conteudo" href="#conteudo">Ir para o conteúdo</a>
+<div class="faixa-prototipo" role="note">Protótipo visual · dados sintéticos · nenhuma operação real é executada</div>
+<header class="cabecalho-app">
+  <div class="cabecalho-linha">
+    <a class="marca" href="area-de-trabalho.html"><svg class="h-6 w-6" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l-1-5 2-5h10l2 5-1 5M7 17v2m10-2v2M8 12h.01M16 12h.01"/></svg> Gestão de Estacionamento</a>
+    <nav class="nav-principal" aria-label="Navegação principal">
+      <div class="nav-grupo"><span class="nav-rotulo">Operação</span>
+        <a class="nav-link" href="area-de-trabalho.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Área de trabalho</a><a class="nav-link" href="consulta-operacional.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Consulta</a><a class="nav-link" href="check-in.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14M6 17l-1-5 2-5h10l2 5-1 5M7 17v2m10-2v2M8 12h.01M16 12h.01"/></svg>Check-in</a><a class="nav-link" href="retiradas-e-caixa.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v6a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2z"/><path d="M13 7v10"/></svg>Retiradas</a><a class="nav-link" href="entrega.html" aria-current="page"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15h3"/></svg>Entrega</a>
+      </div>
+      <div class="nav-grupo"><span class="nav-rotulo">Administração</span><a class="nav-link" href="administracao.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Administração</a></div>
+    </nav>
+    <div class="acoes-app">
+      <span class="usuario">Marina Alves · Administradora</span>
+      <button type="button" class="botao-tema" id="alternar-tema" aria-label="Mudar para tema escuro" aria-pressed="false">
+        <span class="tema-claro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span>
+        <span class="tema-escuro-icone"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        <span>Tema</span>
+      </button>
+      <button type="button" class="botao-secundario botao-pequeno"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg> Sair</button>
+    </div>
+  </div>
+</header>
+<main class="pagina" id="conteudo">
+  <div class="cabecalho-pagina">
+    <div>
+      <p class="olho">Operação de retirada</p>
+      <h1>Entrega do veículo</h1>
+      <p class="contexto">Confira a vistoria de saída, a prontidão e confirme a entrega.</p>
+    </div>
+    <div class="acoes-pagina"><a class="botao botao-secundario" href="retiradas-e-caixa.html"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Voltar à fila</a></div>
+  </div>
+  
+  
+  <section class="cartao" aria-labelledby="titulo-entrega" style="margin-bottom:16px">
+    <div class="cartao-cabecalho">
+      <div><h2 id="titulo-entrega">Atendimento AT-2026-000184</h2><p>XYZ4E56 · Toyota Corolla prata · vaga A-02</p></div>
+      <span class="badge badge-atencao">Em busca</span>
+    </div>
+    <div class="cartao-corpo">
+      <dl class="metricas">
+        <div class="metrica"><dt>Entrada</dt><dd style="font-size:1rem">Hoje, 09:12</dd></div>
+        <div class="metrica"><dt>Pedido</dt><dd style="font-size:1rem">Hoje, 11:35</dd></div>
+        <div class="metrica"><dt>Diárias</dt><dd>1</dd></div>
+        <div class="metrica"><dt>Saldo</dt><dd style="font-size:1.1rem">R$ 0,00</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="grade grade-2">
+    <div class="grade" style="gap:16px">
+      <section class="cartao" aria-labelledby="titulo-vistoria">
+        <div class="cartao-cabecalho">
+          <div><div style="display:flex;align-items:center;gap:7px"><h2 id="titulo-vistoria">Vistoria de saída</h2><div class="ajuda-wrap">
+    <button type="button" class="ajuda-icone" aria-label="Como funciona a vistoria de saída" aria-expanded="false" aria-controls="ajuda-vistoria-saida" aria-describedby="ajuda-vistoria-saida"><span class="ajuda-glifo">?</span></button>
+    <div class="tooltip" role="tooltip" id="ajuda-vistoria-saida" hidden><strong class="tooltip-titulo">Vistoria de saída</strong><ul><li>Um único registro por atendimento, com autor e horário.</li><li>A leitura do texto é explícita e registrada.</li><li>As fotos são opcionais e não bloqueiam a entrega.</li></ul></div>
+  </div></div><p>Obrigatória antes da entrega.</p></div>
+          <span class="badge badge-sucesso">Registrada</span>
+        </div>
+        <div class="cartao-corpo">
+          <div class="alerta alerta-sucesso" role="status"><svg class="h-4 w-4 icone-sucesso" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg><p>Vistoria registrada hoje, 11:48, por Rafael Lima. O texto não pode ser editado.</p></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="botao botao-secundario botao-pequeno" type="button"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> Consultar texto da vistoria</button>
+            <button class="botao botao-secundario botao-pequeno" type="button"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> Anexar fotos (opcional)</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="cartao" id="cartao-prontidao" aria-labelledby="titulo-prontidao">
+        <div class="cartao-cabecalho"><div><h2 id="titulo-prontidao">Prontidão para entrega</h2><p>Todos os requisitos foram atendidos.</p></div><span class="badge badge-sucesso">Pronta</span></div>
+        <div class="cartao-corpo">
+          <ul class="lista-limpa grade" style="gap:8px" aria-label="Condições da entrega">
+            <li style="display:flex;gap:8px"><svg class="h-4 w-4 icone-sucesso" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg><span>Vistoria de saída registrada</span></li>
+            <li style="display:flex;gap:8px"><svg class="h-4 w-4 icone-sucesso" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg><span>Documento conferido e aprovado</span></li>
+            <li style="display:flex;gap:8px"><svg class="h-4 w-4 icone-sucesso" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg><span>Saldo zerado</span></li>
+            <li style="display:flex;gap:8px"><svg class="h-4 w-4 icone-sucesso" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg><span>Vaga A-02 vinculada a este atendimento</span></li>
+          </ul>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap">
+            <button class="botao botao-primario" type="button" id="abrir-confirmacao"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15h3"/></svg> Revisar e confirmar entrega</button>
+            <div class="ajuda-wrap">
+    <button type="button" class="ajuda-icone atencao" aria-label="O que acontece ao confirmar a entrega" aria-expanded="false" aria-controls="ajuda-confirmar-entrega" aria-describedby="ajuda-confirmar-entrega"><span class="ajuda-glifo">!</span></button>
+    <div class="tooltip" role="tooltip" id="ajuda-confirmar-entrega" hidden><strong class="tooltip-titulo">Atenção</strong><p style="margin:0">A entrega, o encerramento do pedido e a liberação da vaga são gravados juntos. A operação não pode ser desfeita.</p></div>
+  </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="grade" style="gap:14px">
+      <div class="alerta alerta-info"><svg class="h-4 w-4 icone-info" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg><p>Consultar a prontidão não reserva a entrega. A confirmação final acontece no servidor.</p></div>
+      <section class="cartao"><div class="cartao-corpo">
+        <h3 style="margin:0 0 8px;font-size:.95rem">Fotos da saída</h3>
+        <p style="margin:0;color:var(--texto-suave);font-size:13.5px">0 de 5 anexadas · opcionais</p>
+        <button class="botao botao-secundario botao-pequeno" type="button" style="margin-top:8px"><svg class="h-4 w-4" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg> Anexar fotos</button>
+      </div></section>
+    </aside>
+  </div>
+
+  <section class="cartao" id="recibo" hidden aria-labelledby="titulo-recibo" style="margin-top:18px">
+    <div class="cartao-cabecalho"><div><h2 id="titulo-recibo">Entrega registrada</h2><p>Hoje, 14:26 · responsável Marina Alves</p></div><span class="badge badge-sucesso">Concluída</span></div>
+    <div class="cartao-corpo">
+      <p style="margin:0">Vaga <strong class="mono">A-02</strong> liberada nesta visita. Consulte a disponibilidade atual na tela de vagas.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="botao botao-primario" href="retiradas-e-caixa.html">Voltar à fila</a><a class="botao botao-secundario" href="consulta-operacional.html">Consultar vagas</a></div>
+    </div>
+  </section>
+
+  <div class="dialogo-fundo" id="dialogo-confirmacao" hidden role="dialog" aria-modal="true" aria-labelledby="titulo-dialogo">
+    <div class="dialogo">
+      <h2 id="titulo-dialogo">Confirmar entrega</h2>
+      <p>Confirme a entrega do veículo XYZ4E56 e a liberação da vaga A-02. A operação não pode ser desfeita.</p>
+      <div class="dialogo-acoes">
+        <button class="botao botao-secundario" type="button" id="cancelar-confirmacao">Voltar</button>
+        <button class="botao botao-primario" type="button" id="confirmar-entrega">Confirmar entrega</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var dialogo = document.getElementById('dialogo-confirmacao');
+  var abrir = document.getElementById('abrir-confirmacao');
+  var cancelar = document.getElementById('cancelar-confirmacao');
+  var confirmar = document.getElementById('confirmar-entrega');
+  function abrirDialogo() { dialogo.hidden = false; confirmar.focus(); }
+  function fecharDialogo() { dialogo.hidden = true; abrir.focus(); }
+  abrir.addEventListener('click', abrirDialogo);
+  cancelar.addEventListener('click', fecharDialogo);
+  confirmar.addEventListener('click', function () {
+    dialogo.hidden = true;
+    document.getElementById('cartao-prontidao').hidden = true;
+    document.getElementById('recibo').hidden = false;
+    document.getElementById('recibo').scrollIntoView({ block: 'start' });
+    document.getElementById('recibo').querySelector('h2').setAttribute('tabindex', '-1');
+    document.getElementById('recibo').querySelector('h2').focus();
+  });
+  document.addEventListener('keydown', function (evento) {
+    if (evento.key === 'Escape' && !dialogo.hidden) fecharDialogo();
+  });
+})();
+</script>
+</main>
+<script>
+(function () {
+  var raiz = document.documentElement;
+  var botao = document.getElementById("alternar-tema");
+  function atualizar() {
+    var escuro = raiz.dataset.tema === "escuro";
+    if (botao) {
+      botao.setAttribute("aria-pressed", String(escuro));
+      botao.setAttribute("aria-label", escuro ? "Mudar para tema claro" : "Mudar para tema escuro");
+    }
+  }
+  atualizar();
+  if (botao) {
+    botao.addEventListener("click", function () {
+      var novo = raiz.dataset.tema === "escuro" ? "claro" : "escuro";
+      raiz.dataset.tema = novo;
+      try { localStorage.setItem("estacionamento.tema", novo); } catch (e) {}
+      atualizar();
+    });
+  }
+})();
+</script>
+
+<script>
+(function () {
+  var botoes = Array.prototype.slice.call(document.querySelectorAll('.ajuda-icone'));
+  function fechar(botao) {
+    var dica = document.getElementById(botao.getAttribute('aria-controls'));
+    botao.setAttribute('aria-expanded', 'false');
+    if (dica) dica.hidden = true;
+  }
+  function fecharTodos(exceto) {
+    botoes.forEach(function (botao) { if (botao !== exceto) fechar(botao); });
+  }
+  function abrir(botao) {
+    var dica = document.getElementById(botao.getAttribute('aria-controls'));
+    if (!dica) return;
+    fecharTodos(botao);
+    dica.hidden = false;
+    botao.setAttribute('aria-expanded', 'true');
+    var area = botao.getBoundingClientRect();
+    var largura = Math.min(320, window.innerWidth - 24);
+    dica.style.width = largura + 'px';
+    var esquerda = Math.max(12, Math.min(area.left, window.innerWidth - largura - 12));
+    var topo = area.bottom + 7;
+    var altura = dica.offsetHeight;
+    if (topo + altura > window.innerHeight - 12) topo = Math.max(12, area.top - altura - 7);
+    dica.style.left = esquerda + 'px';
+    dica.style.top = topo + 'px';
+  }
+  botoes.forEach(function (botao) {
+    botao.addEventListener('mouseenter', function () { abrir(botao); });
+    botao.addEventListener('mouseleave', function () { fechar(botao); });
+    botao.addEventListener('focus', function () { abrir(botao); });
+    botao.addEventListener('blur', function () { fechar(botao); });
+    botao.addEventListener('pointerdown', function (evento) {
+      botao.dataset.ponteiro = evento.pointerType;
+    });
+    botao.addEventListener('click', function () {
+      var toque = botao.dataset.ponteiro === 'touch' || botao.dataset.ponteiro === 'pen';
+      if (toque && botao.getAttribute('aria-expanded') === 'true') { fechar(botao); }
+      else { abrir(botao); }
+    });
+    botao.addEventListener('keydown', function (evento) {
+      if (evento.key === 'Escape') { evento.preventDefault(); fechar(botao); botao.focus(); }
+    });
+  });
+  document.addEventListener('click', function (evento) {
+    if (!evento.target.closest('.ajuda-wrap')) fecharTodos(null);
+  });
+  document.addEventListener('keydown', function (evento) {
+    if (evento.key === 'Escape') fecharTodos(null);
+  });
+  window.addEventListener('scroll', function () { fecharTodos(null); }, true);
+  window.addEventListener('resize', function () { fecharTodos(null); });
+})();
+</script>
+</body>
+</html>

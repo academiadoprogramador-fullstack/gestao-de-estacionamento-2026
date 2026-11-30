@@ -153,6 +153,8 @@ test('ações de formulário acompanham o controle, inclusive após validação'
   await navegarSpa(page, '/spaces');
   await esperarAcaoAlinhada(page, 'filtro-codigo', 'Aplicar');
 
+  await page.getByRole('button', { name: 'Uma vaga', exact: true }).click();
+  await expect(page.locator('#codigo-vaga')).toBeVisible();
   await page.getByRole('button', { name: 'Cadastrar', exact: true }).click();
   await expect(page.locator('#erro-codigo-vaga')).toBeVisible();
   await esperarAcaoAlinhada(page, 'codigo-vaga', 'Cadastrar');

@@ -317,7 +317,7 @@ test.describe.serial('Fase 5 — fotos das vistorias', () => {
     await page.locator('#titular').fill('Titular F5 check-in');
     await page.locator('#documento').fill('222.222.222-22');
     await page.locator('#vistoria').fill('Vistoria textual sintética do check-in com fotos.');
-    await page.locator('#vaga').selectOption(vagaId);
+    await page.locator(`.opcao-vaga:has(input[value="${vagaId}"])`).click();
 
     await page.locator('#fotos-checkin').setInputFiles({
       name: 'foto-checkin.png',
@@ -374,7 +374,7 @@ test.describe.serial('Fase 5 — fotos das vistorias', () => {
     await page.locator('#titular').fill('Titular F5 falha');
     await page.locator('#documento').fill('333.333.333-33');
     await page.locator('#vistoria').fill('Vistoria textual sintética do check-in com falha de foto.');
-    await page.locator('#vaga').selectOption(vagaId);
+    await page.locator(`.opcao-vaga:has(input[value="${vagaId}"])`).click();
     await page.locator('#fotos-checkin').setInputFiles({
       name: 'foto-checkin.png',
       mimeType: 'image/png',

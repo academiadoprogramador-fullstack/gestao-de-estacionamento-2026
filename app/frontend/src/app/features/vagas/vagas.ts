@@ -13,17 +13,15 @@ import {
 import { HttpClient } from '@angular/common/http';
 import { form, FormField, maxLength, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import {
-  LucideCircleAlert,
-  LucideLoaderCircle,
-  LucidePlus,
-  LucideRefreshCw,
-  LucideSquareParking,
-} from '@lucide/angular';
+import { LucideCircleAlert, LucideLoaderCircle, LucideRefreshCw } from '@lucide/angular';
 import { urlApi, ambiente } from '../../../environments/environment';
 import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
 import { PollingVagasService } from './polling-vagas.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 
 interface VagaItem {
   readonly id: string;
@@ -40,11 +38,13 @@ interface ModeloCadastro {
   selector: 'app-vagas',
   imports: [
     FormField,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCircleAlert,
     LucideLoaderCircle,
-    LucidePlus,
     LucideRefreshCw,
-    LucideSquareParking,
   ],
   templateUrl: './vagas.html',
 })

@@ -20,6 +20,10 @@ import {
 } from '@lucide/angular';
 import { codigoDoErro, mensagemDoErro } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 import { formatarDataHora, formatarValor } from '../../shared/formato';
 import { CoordenadorComandoService } from '../check-in/coordenador-comando';
 import { RetiradasApiService } from './retiradas.service';
@@ -37,6 +41,10 @@ interface ConteudoPedido {
   selector: 'app-pedido-retirada',
   imports: [
     RouterLink,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCircleAlert,
     LucideFileText,
     LucideLoaderCircle,

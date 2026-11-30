@@ -3,16 +3,19 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import {
-  LucideCircleAlert,
-  LucideLayoutDashboard,
+  LucideCalendarClock,
+  LucideClipboardList,
   LucideLoaderCircle,
-  LucideParkingSquare,
-  LucideShieldCheck,
-  LucideUserRound,
+  LucideSearch,
+  LucideUsers,
 } from '@lucide/angular';
 import { urlApi } from '../../../environments/environment';
 import { mensagemDeFalha } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { formatarDataHora } from '../../shared/formato';
 
 interface AreaTrabalho {
   readonly nome: string;
@@ -25,12 +28,14 @@ interface AreaTrabalho {
   selector: 'app-dashboard',
   imports: [
     RouterLink,
-    LucideCircleAlert,
-    LucideLayoutDashboard,
+    CabecalhoPagina,
+    AjudaContextual,
+    Alerta,
+    LucideCalendarClock,
+    LucideClipboardList,
     LucideLoaderCircle,
-    LucideParkingSquare,
-    LucideShieldCheck,
-    LucideUserRound,
+    LucideSearch,
+    LucideUsers,
   ],
   templateUrl: './dashboard.html',
 })
@@ -43,7 +48,9 @@ export class Dashboard implements OnInit {
   readonly area = signal<AreaTrabalho | null>(null);
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
+  readonly formatarDataHora = formatarDataHora;
   readonly ehAdministrador = computed(() => this.sessao.possuiPerfil(['Administrador']));
+  readonly ehOperador = computed(() => this.sessao.possuiPerfil(['Administrador', 'Caixa']));
 
   ngOnInit(): void {
     void this.carregarArea();

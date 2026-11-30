@@ -35,7 +35,7 @@
 | Build do backend | `dotnet build app/backend/Estacionamento.slnx` | Sucesso, sem erros; avisos preexistentes. |
 | Testes unitários .NET | `dotnet test app/backend/tests/Estacionamento.UnitTests` | **79 aprovados**. |
 | Integração .NET com SQL Server real | `ESTACIONAMENTO_TESTE_CONEXAO=... dotnet test app/backend/tests/Estacionamento.IntegrationTests` | **111 aprovados, 1 ignorado** (contrato R2 sem `ESTACIONAMENTO_TESTE_R2=1`). |
-| OpenSpec | `openspec validate --all --strict` | **21 itens aprovados, 0 falhas**. |
+| OpenSpec | `openspec validate --all --strict` | **20 itens aprovados, 0 falhas** após o archive das mudanças. |
 
 ## 4. Evidências visuais
 

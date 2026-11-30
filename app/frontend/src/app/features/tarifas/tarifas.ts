@@ -12,14 +12,13 @@ import {
 } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import {
-  LucideBadgeDollarSign,
-  LucideCircleAlert,
-  LucideLoaderCircle,
-  LucideReceipt,
-} from '@lucide/angular';
+import { LucideCircleAlert, LucideLoaderCircle, LucideRefreshCw } from '@lucide/angular';
 import { urlApi } from '../../../environments/environment';
-import { formatarValor } from '../../shared/formato';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
+import { formatarDataHora, formatarValor } from '../../shared/formato';
 import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
 
@@ -42,7 +41,16 @@ interface TarifaResumo {
 
 @Component({
   selector: 'app-tarifas',
-  imports: [FormField, LucideBadgeDollarSign, LucideCircleAlert, LucideLoaderCircle, LucideReceipt],
+  imports: [
+    FormField,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
+    LucideCircleAlert,
+    LucideLoaderCircle,
+    LucideRefreshCw,
+  ],
   templateUrl: './tarifas.html',
 })
 export class Tarifas implements OnInit {
@@ -52,6 +60,7 @@ export class Tarifas implements OnInit {
 
   readonly ehAdministrador = computed(() => this.sessao.possuiPerfil(['Administrador']));
   readonly formatarValor = formatarValor;
+  readonly formatarDataHora = formatarDataHora;
 
   readonly corrente = signal<TarifaCorrente | null>(null);
   readonly historico = signal<readonly TarifaResumo[]>([]);

@@ -12,17 +12,14 @@ import {
 } from '@angular/core';
 import { email, form, FormField, maxLength, minLength, required } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import {
-  LucideCircleAlert,
-  LucideLoaderCircle,
-  LucidePencil,
-  LucideShieldCheck,
-  LucideUserPlus,
-  LucideUsers,
-} from '@lucide/angular';
+import { LucideCircleAlert, LucideLoaderCircle, LucidePencil } from '@lucide/angular';
 import { urlApi } from '../../../environments/environment';
 import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
+import { AjudaContextual } from '../../shared/ajuda-contextual/ajuda-contextual';
+import { Alerta } from '../../shared/alerta/alerta';
+import { CabecalhoPagina } from '../../shared/cabecalho-pagina/cabecalho-pagina';
+import { EstadoVazio } from '../../shared/estado-vazio/estado-vazio';
 
 interface FuncionarioResumo {
   readonly id: string;
@@ -51,12 +48,13 @@ const PERFIS_FIXOS = ['Administrador', 'Caixa', 'Manobrista'] as const;
   selector: 'app-funcionarios',
   imports: [
     FormField,
+    AjudaContextual,
+    Alerta,
+    CabecalhoPagina,
+    EstadoVazio,
     LucideCircleAlert,
     LucideLoaderCircle,
     LucidePencil,
-    LucideShieldCheck,
-    LucideUserPlus,
-    LucideUsers,
   ],
   templateUrl: './funcionarios.html',
 })

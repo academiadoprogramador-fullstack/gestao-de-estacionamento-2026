@@ -334,14 +334,32 @@
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
     gap: 12px;
     align-items: start;
+    /* Permite que a ação saiba quando os campos estão lado a lado. */
+    container-type: inline-size;
   }
 
   .campo-acao {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    align-self: end;
     gap: 8px;
+  }
+
+  /*
+   * O botão acompanha a linha do controle (rótulo de 13px/1.5 + 5px de
+   * espaçamento), e não o rodapé do campo, que cresce quando a validação
+   * acrescenta uma mensagem de erro.
+   */
+  .linha-campos > .campo-acao {
+    align-self: start;
+    padding-top: 25px;
+  }
+
+  /* Em uma única coluna o botão fica abaixo do campo, sem deslocamento. */
+  @container (max-width: 391px) {
+    .linha-campos > .campo-acao {
+      padding-top: 0;
+    }
   }
 
   .campo-acao .botao {

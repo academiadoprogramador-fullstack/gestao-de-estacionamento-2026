@@ -31,7 +31,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 
 - O script inline em `src/index.html` aplica o tema antes da primeira pintura.
 - `TemaService` lê a preferência salva, depois a preferência do sistema; a alternância manual grava somente `estacionamento.tema`.
-- O alternador é um botão com nome acessível (`Mudar para tema claro/escuro`) e `aria-pressed`.
+- O alternador fica na navbar do shell, visível também na tela de login, e é um botão com nome acessível (`Mudar para tema claro/escuro`) e `aria-pressed`.
 - Os dois temas devem manter contraste mínimo de 4,5:1 para texto e 3:1 para componentes/estados. A medição atual está registrada em `docs/fases/refino-visual-frontend.md`.
 
 ## 4. Componentes e classes

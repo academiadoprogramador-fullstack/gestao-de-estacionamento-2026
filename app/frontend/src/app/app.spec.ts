@@ -23,6 +23,7 @@ describe('App', () => {
 
     expect(elemento.textContent).toContain('Gestão de Estacionamento');
     expect(elemento.querySelector('nav[aria-label="Navegação principal"]')).toBeNull();
+    expect(elemento.querySelector('button[aria-label*="tema"]')).not.toBeNull();
   });
 
   it('exibe o nome do funcionário após autenticação em memória', async () => {

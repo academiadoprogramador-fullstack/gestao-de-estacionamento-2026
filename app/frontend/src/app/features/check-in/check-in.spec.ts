@@ -138,7 +138,9 @@ describe('CheckIn', () => {
     const foto = http.expectOne(
       (pedido) =>
         pedido.method === 'POST' &&
-        pedido.url.endsWith('/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos'),
+        pedido.url.endsWith(
+          '/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos',
+        ),
     );
     expect(foto.request.headers.get('Idempotency-Key')).toBeTruthy();
     foto.flush({
@@ -171,27 +173,35 @@ describe('CheckIn', () => {
     } as unknown as Event);
 
     const envio = componente.submeter(new Event('submit', { cancelable: true }));
-    http.expectOne((pedido) => pedido.method === 'POST').flush({
-      atendimentoId: '22222222-2222-2222-2222-222222222222',
-      identificador: 'AT-2026-000001',
-      vagaId: '11111111-1111-1111-1111-111111111111',
-      vagaCodigo: 'A-01',
-      estado: 'ativo',
-      entradaUtc: new Date().toISOString(),
-      location: '/api/v1/attendances/22222222-2222-2222-2222-222222222222',
-    });
+    http
+      .expectOne((pedido) => pedido.method === 'POST')
+      .flush({
+        atendimentoId: '22222222-2222-2222-2222-222222222222',
+        identificador: 'AT-2026-000001',
+        vagaId: '11111111-1111-1111-1111-111111111111',
+        vagaCodigo: 'A-01',
+        estado: 'ativo',
+        entradaUtc: new Date().toISOString(),
+        location: '/api/v1/attendances/22222222-2222-2222-2222-222222222222',
+      });
     await aguardarAtualizacao(fixture);
     http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
     await aguardarAtualizacao(fixture);
     http
-      .expectOne((pedido) => pedido.method === 'GET' && pedido.url.endsWith('/attendances/22222222-2222-2222-2222-222222222222'))
+      .expectOne(
+        (pedido) =>
+          pedido.method === 'GET' &&
+          pedido.url.endsWith('/attendances/22222222-2222-2222-2222-222222222222'),
+      )
       .flush({ versaoAtendimento: 'BBBBBBB=' });
 
     await aguardarAtualizacao(fixture);
     const primeiraFoto = http.expectOne(
       (pedido) =>
         pedido.method === 'POST' &&
-        pedido.url.endsWith('/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos'),
+        pedido.url.endsWith(
+          '/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos',
+        ),
     );
     const chave = primeiraFoto.request.headers.get('Idempotency-Key');
     primeiraFoto.flush(
@@ -209,7 +219,9 @@ describe('CheckIn', () => {
     const segundaFoto = http.expectOne(
       (pedido) =>
         pedido.method === 'POST' &&
-        pedido.url.endsWith('/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos'),
+        pedido.url.endsWith(
+          '/attendances/22222222-2222-2222-2222-222222222222/inspections/entrada/photos',
+        ),
     );
     expect(segundaFoto.request.headers.get('Idempotency-Key')).toBe(chave);
     segundaFoto.flush({ fotoId: '33333333-3333-3333-3333-333333333333', estado: 'disponivel' });
@@ -218,5 +230,74 @@ describe('CheckIn', () => {
 
     expect(componente.fotos()[0].status).toBe('confirmada');
     expect(componente.coordenador.fase()).toBe('sucesso');
+  });
+
+  it('carrega até 100 vagas e seleciona uma vaga na grade compacta', async () => {
+    http = configurar();
+    const fixture = TestBed.createComponent(CheckIn);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    const requisicao = http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces'));
+    expect(requisicao.request.urlWithParams).toContain('pageSize=100');
+    requisicao.flush({
+      items: [
+        {
+          id: '11111111-1111-1111-1111-111111111111',
+          codigo: 'A-01',
+          situacao: 'livre',
+          tokenConcorrencia: 'AAAA',
+        },
+      ],
+      page: 1,
+      pageSize: 100,
+      total: 1,
+    });
+    await aguardarAtualizacao(fixture);
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    const opcao = elemento.querySelector<HTMLInputElement>('input[name="vaga"]')!;
+    expect(opcao.getAttribute('aria-label')).toBe('Vaga A-01, livre');
+    opcao.click();
+    fixture.detectChanges();
+
+    expect(componente.formulario.vagaId().value()).toBe('11111111-1111-1111-1111-111111111111');
+    expect(elemento.textContent).toContain('Vaga escolhida');
+    expect(elemento.textContent).toContain('Não reservada');
+  });
+
+  it('limpa a vaga e recarrega a grade após conflito de ocupação', async () => {
+    http = configurar();
+    const fixture = TestBed.createComponent(CheckIn);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http
+      .expectOne((pedido) => pedido.url.includes('/api/v1/spaces'))
+      .flush({
+        items: [
+          {
+            id: '11111111-1111-1111-1111-111111111111',
+            codigo: 'A-01',
+            situacao: 'livre',
+            tokenConcorrencia: 'AAAA',
+          },
+        ],
+        page: 1,
+        pageSize: 100,
+        total: 1,
+      });
+    await aguardarAtualizacao(fixture);
+
+    preencherEntrada(componente);
+    const envio = componente.submeter(new Event('submit', { cancelable: true }));
+    http
+      .expectOne((pedido) => pedido.method === 'POST')
+      .flush({ status: 409, code: 'space_unavailable' }, { status: 409, statusText: 'Conflict' });
+    await envio;
+    await aguardarAtualizacao(fixture);
+
+    expect(componente.formulario.vagaId().value()).toBe('');
+    expect(componente.erro()).toContain('não está mais disponível');
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
   });
 });

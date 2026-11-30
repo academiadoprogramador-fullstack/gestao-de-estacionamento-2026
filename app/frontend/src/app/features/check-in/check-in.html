@@ -34,7 +34,11 @@
           <strong class="mono text-xl select-all">
             <span class="sr-only">Identificador público: </span>{{ entrada.identificador }}
           </strong>
-          <button type="button" (click)="copiarIdentificador()" class="botao botao-secundario botao-pequeno">
+          <button
+            type="button"
+            (click)="copiarIdentificador()"
+            class="botao botao-secundario botao-pequeno"
+          >
             <svg lucideCopy class="h-4 w-4" aria-hidden="true"></svg>
             Copiar identificador
           </button>
@@ -43,16 +47,29 @@
           <p class="mt-2 text-sm text-[var(--texto-suave)]" role="status">{{ mensagem }}</p>
         }
 
-        <section class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3" aria-labelledby="titulo-vistoria-sucesso">
-          <h3 id="titulo-vistoria-sucesso" class="m-0 text-sm font-semibold">Vistoria de entrada</h3>
+        <section
+          class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3"
+          aria-labelledby="titulo-vistoria-sucesso"
+        >
+          <h3 id="titulo-vistoria-sucesso" class="m-0 text-sm font-semibold">
+            Vistoria de entrada
+          </h3>
           <p class="mt-1 whitespace-pre-wrap text-sm select-all">{{ vistoriaConfirmada() }}</p>
-          <p class="mt-1 text-xs text-[var(--texto-fraco)]">Texto confirmado na entrada e preservado no atendimento.</p>
+          <p class="mt-1 text-xs text-[var(--texto-fraco)]">
+            Texto confirmado na entrada e preservado no atendimento.
+          </p>
         </section>
 
-        <section class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3" aria-labelledby="titulo-fotos-sucesso">
-          <h3 id="titulo-fotos-sucesso" class="m-0 text-sm font-semibold">Fotos da vistoria de entrada</h3>
+        <section
+          class="mt-4 rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3"
+          aria-labelledby="titulo-fotos-sucesso"
+        >
+          <h3 id="titulo-fotos-sucesso" class="m-0 text-sm font-semibold">
+            Fotos da vistoria de entrada
+          </h3>
           <p class="mt-1 text-xs text-[var(--texto-suave)]">
-            O check-in já está confirmado. Cada foto é enviada separadamente; uma falha não desfaz a entrada.
+            O check-in já está confirmado. Cada foto é enviada separadamente; uma falha não desfaz a
+            entrada.
           </p>
 
           @if (carregandoVersao()) {
@@ -64,11 +81,19 @@
 
           @if (erroFotos(); as mensagem) {
             <div class="alerta alerta-perigo mt-2" role="alert">
-              <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+              <svg
+                lucideCircleAlert
+                class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              ></svg>
               <div>
                 <p>{{ mensagem }}</p>
                 @if (fotos().length > 0 && !versaoAtendimento()) {
-                  <button type="button" (click)="recarregarVersaoEIniciarFotos()" class="botao botao-secundario botao-pequeno mt-2">
+                  <button
+                    type="button"
+                    (click)="recarregarVersaoEIniciarFotos()"
+                    class="botao botao-secundario botao-pequeno mt-2"
+                  >
                     Recarregar atendimento
                   </button>
                 }
@@ -78,14 +103,22 @@
 
           @if (fotos().length === 0) {
             <p class="mt-2 text-sm text-[var(--texto-suave)]" role="status">
-              Nenhuma foto selecionada. Você pode adicionar fotos no detalhe do atendimento até o pedido de retirada.
+              Nenhuma foto selecionada. Você pode adicionar fotos no detalhe do atendimento até o
+              pedido de retirada.
             </p>
           } @else {
             <ul class="mt-2 grid gap-2" aria-label="Fila de envio das fotos selecionadas">
               @for (foto of fotos(); track foto.id) {
-                <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--borda)] px-3 py-2 text-sm">
+                <li
+                  class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--borda)] px-3 py-2 text-sm"
+                >
                   <span class="break-words">{{ foto.nome }}</span>
-                  <span class="badge" [class.badge-sucesso]="foto.status === 'confirmada'" [class.badge-perigo]="foto.status === 'falhou' || foto.status === 'incerta'" [class.badge-info]="foto.status === 'enviando'">
+                  <span
+                    class="badge"
+                    [class.badge-sucesso]="foto.status === 'confirmada'"
+                    [class.badge-perigo]="foto.status === 'falhou' || foto.status === 'incerta'"
+                    [class.badge-info]="foto.status === 'enviando'"
+                  >
                     {{ rotuloStatusFoto(foto.status) }}
                   </span>
                 </li>
@@ -93,17 +126,40 @@
             </ul>
 
             @if (filaFotosAtiva()) {
-              <p class="mt-2 text-xs text-[var(--texto-suave)]" role="status">Enviando as fotos selecionadas em sequência…</p>
+              <p class="mt-2 text-xs text-[var(--texto-suave)]" role="status">
+                Enviando as fotos selecionadas em sequência…
+              </p>
             }
 
             @if (fotoIncerta()) {
               <div class="alerta alerta-atencao mt-2" role="alert">
-                <svg lucideCircleAlert class="icone-atencao mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                <svg
+                  lucideCircleAlert
+                  class="icone-atencao mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                ></svg>
                 <div>
-                  <p>O resultado de uma foto é incerto. A entrada permanece confirmada; repita a mesma tentativa ou descarte-a da tela.</p>
+                  <p>
+                    O resultado de uma foto é incerto. A entrada permanece confirmada; repita a
+                    mesma tentativa ou descarte-a da tela.
+                  </p>
                   <div class="mt-2 flex flex-wrap gap-2">
-                    <button type="button" (click)="repetirFoto()" [disabled]="filaFotosAtiva()" class="botao botao-secundario botao-pequeno">Repetir a mesma foto</button>
-                    <button type="button" (click)="continuarSemFoto()" [disabled]="filaFotosAtiva() || coordenador.bloqueado()" class="botao botao-secundario botao-pequeno">Descartar esta foto</button>
+                    <button
+                      type="button"
+                      (click)="repetirFoto()"
+                      [disabled]="filaFotosAtiva()"
+                      class="botao botao-secundario botao-pequeno"
+                    >
+                      Repetir a mesma foto
+                    </button>
+                    <button
+                      type="button"
+                      (click)="continuarSemFoto()"
+                      [disabled]="filaFotosAtiva() || coordenador.bloqueado()"
+                      class="botao botao-secundario botao-pequeno"
+                    >
+                      Descartar esta foto
+                    </button>
                   </div>
                 </div>
               </div>
@@ -111,12 +167,33 @@
 
             @if (fotoEmFalha(); as falha) {
               <div class="alerta alerta-perigo mt-2" role="alert">
-                <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+                <svg
+                  lucideCircleAlert
+                  class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                ></svg>
                 <div>
-                  <p>A foto {{ falha.nome }} não foi confirmada. A entrada permanece registrada; tente novamente ou continue com as demais.</p>
+                  <p>
+                    A foto {{ falha.nome }} não foi confirmada. A entrada permanece registrada;
+                    tente novamente ou continue com as demais.
+                  </p>
                   <div class="mt-2 flex flex-wrap gap-2">
-                    <button type="button" (click)="tentarFotoNovamente()" [disabled]="filaFotosAtiva() || coordenador.bloqueado()" class="botao botao-secundario botao-pequeno">Tentar esta foto novamente</button>
-                    <button type="button" (click)="continuarSemFoto()" [disabled]="filaFotosAtiva() || coordenador.bloqueado()" class="botao botao-secundario botao-pequeno">Continuar sem esta foto</button>
+                    <button
+                      type="button"
+                      (click)="tentarFotoNovamente()"
+                      [disabled]="filaFotosAtiva() || coordenador.bloqueado()"
+                      class="botao botao-secundario botao-pequeno"
+                    >
+                      Tentar esta foto novamente
+                    </button>
+                    <button
+                      type="button"
+                      (click)="continuarSemFoto()"
+                      [disabled]="filaFotosAtiva() || coordenador.bloqueado()"
+                      class="botao botao-secundario botao-pequeno"
+                    >
+                      Continuar sem esta foto
+                    </button>
                   </div>
                 </div>
               </div>
@@ -124,7 +201,12 @@
           }
         </section>
 
-        <button type="button" (click)="novoCheckIn()" [disabled]="coordenador.bloqueado() || filaFotosAtiva()" class="botao botao-secundario mt-4">
+        <button
+          type="button"
+          (click)="novoCheckIn()"
+          [disabled]="coordenador.bloqueado() || filaFotosAtiva()"
+          class="botao botao-secundario mt-4"
+        >
           Registrar outra entrada
         </button>
       </div>
@@ -132,7 +214,11 @@
   }
 
   @if (checkInIncerto()) {
-    <section class="cartao mb-5 border-[var(--alerta)]" role="alert" aria-labelledby="titulo-incerto">
+    <section
+      class="cartao mb-5 border-[var(--alerta)]"
+      role="alert"
+      aria-labelledby="titulo-incerto"
+    >
       <div class="cartao-cabecalho">
         <div>
           <h2 id="titulo-incerto">Resultado incerto</h2>
@@ -142,9 +228,15 @@
       </div>
       <div class="cartao-corpo">
         <p class="m-0 text-sm">
-          Repita a tentativa para reenviar exatamente a mesma chave e o mesmo conteúdo, sem duplicar a entrada.
+          Repita a tentativa para reenviar exatamente a mesma chave e o mesmo conteúdo, sem duplicar
+          a entrada.
         </p>
-        <button type="button" (click)="repetir()" [disabled]="enviando()" class="botao botao-primario mt-3">
+        <button
+          type="button"
+          (click)="repetir()"
+          [disabled]="enviando()"
+          class="botao botao-primario mt-3"
+        >
           @if (enviando()) {
             <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
             Repetindo…
@@ -172,8 +264,17 @@
       </div>
       <div class="cartao-corpo">
         @if (resumoVisivel() && formulario().invalid()) {
-          <div #resumoErro tabindex="-1" role="alert" class="alerta alerta-perigo mb-3 focus:outline-none">
-            <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+          <div
+            #resumoErro
+            tabindex="-1"
+            role="alert"
+            class="alerta alerta-perigo mb-3 focus:outline-none"
+          >
+            <svg
+              lucideCircleAlert
+              class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            ></svg>
             <div>
               <p class="font-medium">Corrija os campos destacados antes de registrar.</p>
               <ul class="mt-1 list-disc pl-5">
@@ -210,12 +311,18 @@
                 autocomplete="off"
                 class="uppercase"
                 [formField]="formulario.placa"
-                [attr.aria-invalid]="formulario.placa().invalid() || placaInvalida() ? 'true' : 'false'"
+                [attr.aria-invalid]="
+                  formulario.placa().invalid() || placaInvalida() ? 'true' : 'false'
+                "
                 [attr.aria-describedby]="formulario.placa().touched() ? 'erro-placa' : null"
                 placeholder="ABC1D23"
               />
-              @if (formulario.placa().touched() && (formulario.placa().invalid() || placaInvalida())) {
-                <p id="erro-placa" class="erro">A placa deve ter de 1 a 16 caracteres alfanuméricos.</p>
+              @if (
+                formulario.placa().touched() && (formulario.placa().invalid() || placaInvalida())
+              ) {
+                <p id="erro-placa" class="erro">
+                  A placa deve ter de 1 a 16 caracteres alfanuméricos.
+                </p>
               }
             </div>
 
@@ -227,7 +334,11 @@
                 autocomplete="off"
                 [formField]="formulario.modelo"
                 [attr.aria-invalid]="formulario.modelo().invalid() ? 'true' : 'false'"
-                [attr.aria-describedby]="formulario.modelo().touched() && formulario.modelo().invalid() ? 'erro-modelo' : null"
+                [attr.aria-describedby]="
+                  formulario.modelo().touched() && formulario.modelo().invalid()
+                    ? 'erro-modelo'
+                    : null
+                "
               />
               @if (formulario.modelo().touched() && formulario.modelo().invalid()) {
                 <p id="erro-modelo" class="erro">{{ formulario.modelo().errors()[0]?.message }}</p>
@@ -242,10 +353,16 @@
                 autocomplete="off"
                 [formField]="formulario.titular"
                 [attr.aria-invalid]="formulario.titular().invalid() ? 'true' : 'false'"
-                [attr.aria-describedby]="formulario.titular().touched() && formulario.titular().invalid() ? 'erro-titular' : null"
+                [attr.aria-describedby]="
+                  formulario.titular().touched() && formulario.titular().invalid()
+                    ? 'erro-titular'
+                    : null
+                "
               />
               @if (formulario.titular().touched() && formulario.titular().invalid()) {
-                <p id="erro-titular" class="erro">{{ formulario.titular().errors()[0]?.message }}</p>
+                <p id="erro-titular" class="erro">
+                  {{ formulario.titular().errors()[0]?.message }}
+                </p>
               }
             </div>
 
@@ -257,10 +374,16 @@
                 autocomplete="off"
                 [formField]="formulario.documento"
                 [attr.aria-invalid]="formulario.documento().invalid() ? 'true' : 'false'"
-                [attr.aria-describedby]="formulario.documento().touched() && formulario.documento().invalid() ? 'erro-documento' : null"
+                [attr.aria-describedby]="
+                  formulario.documento().touched() && formulario.documento().invalid()
+                    ? 'erro-documento'
+                    : null
+                "
               />
               @if (formulario.documento().touched() && formulario.documento().invalid()) {
-                <p id="erro-documento" class="erro">{{ formulario.documento().errors()[0]?.message }}</p>
+                <p id="erro-documento" class="erro">
+                  {{ formulario.documento().errors()[0]?.message }}
+                </p>
               }
             </div>
           </div>
@@ -272,37 +395,50 @@
               rows="5"
               [formField]="formulario.vistoria"
               [attr.aria-invalid]="formulario.vistoria().invalid() ? 'true' : 'false'"
-              [attr.aria-describedby]="formulario.vistoria().touched() && formulario.vistoria().invalid() ? 'erro-vistoria' : null"
+              [attr.aria-describedby]="
+                formulario.vistoria().touched() && formulario.vistoria().invalid()
+                  ? 'erro-vistoria'
+                  : null
+              "
               placeholder="Condições observadas na entrada"
             ></textarea>
             <span class="dica">De 1 a 4.000 caracteres.</span>
             @if (formulario.vistoria().touched() && formulario.vistoria().invalid()) {
-              <p id="erro-vistoria" class="erro">{{ formulario.vistoria().errors()[0]?.message }}</p>
+              <p id="erro-vistoria" class="erro">
+                {{ formulario.vistoria().errors()[0]?.message }}
+              </p>
             }
           </div>
 
-          <div class="campo">
-            <label for="vaga">Vaga livre</label>
-            <select
-              id="vaga"
-              [formField]="formulario.vagaId"
-              [attr.aria-invalid]="formulario.vagaId().invalid() ? 'true' : 'false'"
-              [attr.aria-describedby]="formulario.vagaId().touched() && formulario.vagaId().invalid() ? 'erro-vaga' : null"
-            >
-              <option value="">Selecione uma vaga</option>
-              @for (vaga of vagas(); track vaga.id) {
-                <option [value]="vaga.id">{{ vaga.codigo }}</option>
-              }
-            </select>
+          <div class="campo campo-largo">
+            <span class="text-sm font-semibold">Vaga livre</span>
+            @if (vagaEscolhidaCodigo(); as codigo) {
+              <div class="selecionada-vaga" id="vaga-escolhida" role="status">
+                <span>Vaga escolhida:</span>
+                <strong class="mono">{{ codigo }}</strong>
+                <span class="badge badge-info">Não reservada</span>
+              </div>
+            } @else {
+              <p class="dica m-0">Escolha uma vaga na lista de vagas livres ao lado.</p>
+            }
             @if (formulario.vagaId().touched() && formulario.vagaId().invalid()) {
               <p id="erro-vaga" class="erro">{{ formulario.vagaId().errors()[0]?.message }}</p>
             }
           </div>
 
-          <section class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3" aria-labelledby="titulo-fotos-checkin">
+          <section
+            class="rounded-lg border border-[var(--borda)] bg-[var(--superficie-2)] p-3"
+            aria-labelledby="titulo-fotos-checkin"
+          >
             <div class="flex items-center gap-2">
-              <h3 id="titulo-fotos-checkin" class="m-0 text-sm font-semibold">Fotos opcionais da entrada</h3>
-              <app-ajuda-contextual rotulo="Regras das fotos do check-in" titulo="Fotos da entrada" ajuda>
+              <h3 id="titulo-fotos-checkin" class="m-0 text-sm font-semibold">
+                Fotos opcionais da entrada
+              </h3>
+              <app-ajuda-contextual
+                rotulo="Regras das fotos do check-in"
+                titulo="Fotos da entrada"
+                ajuda
+              >
                 <ul>
                   <li>Até 5 imagens JPEG, PNG ou WebP estático, com até 5 MiB cada.</li>
                   <li>As fotos ficam em memória e são enviadas após o check-in confirmado.</li>
@@ -310,7 +446,16 @@
                 </ul>
               </app-ajuda-contextual>
             </div>
-            <input #entradaFotos id="fotos-checkin" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden (change)="selecionarFotos($event)" [disabled]="enviando() || resultado() !== null || coordenador.bloqueado()" />
+            <input
+              #entradaFotos
+              id="fotos-checkin"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              hidden
+              (change)="selecionarFotos($event)"
+              [disabled]="enviando() || resultado() !== null || coordenador.bloqueado()"
+            />
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -320,7 +465,9 @@
               >
                 Selecionar fotos
               </button>
-              <span class="text-xs text-[var(--texto-suave)]">{{ fotos().length }} de 5 selecionada(s).</span>
+              <span class="text-xs text-[var(--texto-suave)]"
+                >{{ fotos().length }} de 5 selecionada(s).</span
+              >
             </div>
 
             @if (erroFotos() && !resultado()) {
@@ -328,23 +475,42 @@
             }
 
             @if (fotos().length > 0) {
-              <ul class="mt-3 grid gap-2 sm:grid-cols-2" aria-label="Fotos selecionadas para o check-in">
+              <ul
+                class="mt-3 grid gap-2 sm:grid-cols-2"
+                aria-label="Fotos selecionadas para o check-in"
+              >
                 @for (foto of fotos(); track foto.id) {
-                  <li class="rounded-lg border border-[var(--borda)] bg-[var(--superficie)] p-2 text-sm">
+                  <li
+                    class="rounded-lg border border-[var(--borda)] bg-[var(--superficie)] p-2 text-sm"
+                  >
                     <p class="m-0 break-words">{{ foto.nome }}</p>
-                    <p class="m-0 text-xs text-[var(--texto-suave)]">{{ rotuloStatusFoto(foto.status) }}</p>
+                    <p class="m-0 text-xs text-[var(--texto-suave)]">
+                      {{ rotuloStatusFoto(foto.status) }}
+                    </p>
                     @if (foto.status === 'selecionada' && resultado() === null) {
-                      <button type="button" (click)="removerFoto(foto.id)" class="botao botao-texto botao-pequeno mt-1">Remover</button>
+                      <button
+                        type="button"
+                        (click)="removerFoto(foto.id)"
+                        class="botao botao-texto botao-pequeno mt-1"
+                      >
+                        Remover
+                      </button>
                     }
                   </li>
                 }
               </ul>
             } @else {
-              <p class="mt-2 text-xs text-[var(--texto-suave)]" role="status">Nenhuma foto selecionada.</p>
+              <p class="mt-2 text-xs text-[var(--texto-suave)]" role="status">
+                Nenhuma foto selecionada.
+              </p>
             }
           </section>
 
-          <button type="submit" [disabled]="enviando() || coordenador.bloqueado() || resultado() !== null" class="botao botao-primario">
+          <button
+            type="submit"
+            [disabled]="enviando() || coordenador.bloqueado() || resultado() !== null"
+            class="botao botao-primario"
+          >
             @if (enviando() || coordenador.fase() === 'pendente') {
               <svg lucideLoaderCircle class="girando h-5 w-5" aria-hidden="true"></svg>
               Registrando…
@@ -362,13 +528,25 @@
         <div>
           <div class="flex items-center gap-2">
             <h2 id="titulo-vagas-checkin">Vagas livres</h2>
-            <app-ajuda-contextual rotulo="Como funciona a seleção de vaga" titulo="Seleção de vaga" ajuda>
-              <p>A seleção não reserva a vaga. A atribuição definitiva acontece na transação do servidor.</p>
+            <app-ajuda-contextual
+              rotulo="Como funciona a seleção de vaga"
+              titulo="Seleção de vaga"
+              ajuda
+            >
+              <p>
+                A seleção não reserva a vaga. A atribuição definitiva acontece na transação do
+                servidor.
+              </p>
             </app-ajuda-contextual>
           </div>
           <p>Página {{ paginaVagas() }} de {{ totalPaginasVagas() }}.</p>
         </div>
-        <button type="button" (click)="carregarVagas()" [disabled]="carregandoVagas()" class="botao botao-secundario botao-pequeno">
+        <button
+          type="button"
+          (click)="carregarVagas()"
+          [disabled]="carregandoVagas()"
+          class="botao botao-secundario botao-pequeno"
+        >
           <svg lucideRefreshCw class="h-4 w-4" aria-hidden="true"></svg>
           Atualizar
         </button>
@@ -384,24 +562,88 @@
             Consultando vagas…
           </p>
         } @else if (vagas().length === 0) {
-          <app-estado-vazio titulo="Nenhuma vaga livre na página" descricao="Atualize a consulta ou avance para outra página." />
+          <app-estado-vazio
+            titulo="Nenhuma vaga livre na página"
+            descricao="Atualize a consulta ou avance para outra página."
+          />
         } @else {
-          <ul class="lista-limpa grid gap-2 text-sm">
-            @for (vaga of vagas(); track vaga.id) {
-              <li class="flex items-center justify-between rounded-lg border border-[var(--borda)] px-3 py-2">
-                <span class="mono">{{ vaga.codigo }}</span>
-                <span class="badge badge-sucesso">livre</span>
-              </li>
-            }
-          </ul>
+          <fieldset
+            id="grupo-vagas"
+            class="campo-vagas"
+            [attr.aria-invalid]="
+              formulario.vagaId().touched() && formulario.vagaId().invalid() ? 'true' : 'false'
+            "
+            [attr.aria-describedby]="
+              formulario.vagaId().touched() && formulario.vagaId().invalid()
+                ? 'dica-vagas erro-vaga'
+                : 'dica-vagas'
+            "
+          >
+            <legend>Escolha uma vaga livre <span class="obrigatorio">*</span></legend>
+            <p class="dica" id="dica-vagas">
+              <strong>{{ totalVagas() }}</strong> vaga(s) disponível(is) nesta página. A seleção não
+              reserva a vaga.
+            </p>
+            <div class="grade-vagas-livres">
+              @for (vaga of vagas(); track vaga.id) {
+                <label
+                  class="opcao-vaga"
+                  (mouseenter)="mostrarFlutuante(vaga, $event)"
+                  (mouseleave)="esconderFlutuante()"
+                >
+                  <input
+                    type="radio"
+                    name="vaga"
+                    [value]="vaga.id"
+                    [checked]="formulario.vagaId().value() === vaga.id"
+                    [attr.aria-label]="'Vaga ' + vaga.codigo + ', livre'"
+                    (change)="selecionarVaga(vaga)"
+                    (focus)="mostrarFlutuante(vaga, $event)"
+                    (blur)="esconderFlutuante()"
+                    (keydown.escape)="esconderFlutuante()"
+                  />
+                  {{ vaga.codigo }}
+                </label>
+              }
+            </div>
+          </fieldset>
         }
 
-        <nav class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs" aria-label="Paginação de vagas livres">
-          <button type="button" (click)="irParaPaginaVagas(paginaVagas() - 1)" [disabled]="paginaVagas() <= 1" class="botao botao-secundario botao-pequeno">Anterior</button>
+        <nav
+          class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+          aria-label="Paginação de vagas livres"
+        >
+          <button
+            type="button"
+            (click)="irParaPaginaVagas(paginaVagas() - 1)"
+            [disabled]="paginaVagas() <= 1"
+            class="botao botao-secundario botao-pequeno"
+          >
+            Anterior
+          </button>
           <span>Página {{ paginaVagas() }} de {{ totalPaginasVagas() }}</span>
-          <button type="button" (click)="irParaPaginaVagas(paginaVagas() + 1)" [disabled]="paginaVagas() >= totalPaginasVagas()" class="botao botao-secundario botao-pequeno">Próxima</button>
+          <button
+            type="button"
+            (click)="irParaPaginaVagas(paginaVagas() + 1)"
+            [disabled]="paginaVagas() >= totalPaginasVagas()"
+            class="botao botao-secundario botao-pequeno"
+          >
+            Próxima
+          </button>
         </nav>
       </div>
     </aside>
   </div>
 </main>
+
+@if (vagaFlutuante(); as vaga) {
+  <div
+    class="detalhe-flutuante"
+    role="tooltip"
+    [style.left.px]="posicaoFlutuante().esquerda"
+    [style.top.px]="posicaoFlutuante().topo"
+  >
+    <strong>Vaga {{ vaga.codigo }} · Livre</strong>
+    <p>Clique para selecionar. A escolha não reserva a vaga.</p>
+  </div>
+}

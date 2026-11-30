@@ -70,6 +70,8 @@ describe('Vagas', () => {
     http.expectOne((requisicao) => requisicao.url.includes('/api/v1/spaces')).flush(paginaVazia);
     await aguardarAtualizacao(fixture);
 
+    componente.definirModoCadastro('unica');
+    fixture.detectChanges();
     await componente.cadastrar(new Event('submit', { cancelable: true }));
     await fixture.whenStable();
 
@@ -292,6 +294,217 @@ describe('Vagas', () => {
     expect(componente.vagaSelecionada()?.id).toBe('a-02');
     expect(componente.vagaSaiuDoFiltro()).toBe(true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('saiu do filtro');
+  });
+
+  it('gera a prévia local e envia o lote com o corpo tipado', async () => {
+    const configuracao = configurar(true);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    componente.formularioLote.prefixo().value.set('B');
+    componente.formularioLote.numeroInicial().value.set(1);
+    componente.formularioLote.numeroFinal().value.set(5);
+    componente.formularioLote.digitos().value.set('2');
+    componente.formularioLote.passo().value.set('1');
+    fixture.detectChanges();
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    const chips = [...elemento.querySelectorAll('.chip-codigo')].map((chip) =>
+      chip.textContent?.trim(),
+    );
+    expect(chips).toEqual(['B-01', 'B-02', 'B-03', 'B-04', 'B-05']);
+    expect(elemento.textContent).toContain('B-01 até B-05');
+
+    const cadastro = componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    const requisicao = http.expectOne(
+      (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+    );
+    expect(requisicao.request.body).toEqual({
+      prefixo: 'B',
+      separador: '-',
+      numeroInicial: 1,
+      numeroFinal: 5,
+      digitos: 2,
+      passo: 1,
+      ignorarExistentes: false,
+    });
+    requisicao.flush({
+      criadas: [
+        vaga('b-01', 'B-01', 'livre'),
+        vaga('b-02', 'B-02', 'livre'),
+        vaga('b-03', 'B-03', 'livre'),
+        vaga('b-04', 'B-04', 'livre'),
+        vaga('b-05', 'B-05', 'livre'),
+      ],
+      ignoradas: [],
+      totalSolicitado: 5,
+    });
+    await cadastro;
+    await aguardarAtualizacao(fixture);
+
+    expect(componente.sucesso()).toBe('5 vagas geradas.');
+    expect(componente.previaLimpa()).toBe(true);
+    expect(componente.loteValido()).toBe(false);
+    expect(configuracao.polling.notificarComando).toHaveBeenCalledTimes(1);
+    expect(elemento.querySelector('.previa-vazia')?.textContent).toContain('Prévia limpa');
+  });
+
+  it('não envia lote com faixa inválida e mantém a ação desabilitada', async () => {
+    const configuracao = configurar(true);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    componente.formularioLote.numeroInicial().value.set(10);
+    componente.formularioLote.numeroFinal().value.set(1);
+    fixture.detectChanges();
+
+    expect(componente.previaLote().erro).toBe('faixa_vaga_invalida');
+    expect(componente.loteValido()).toBe(false);
+
+    await componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    http.expectNone(
+      (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+    );
+
+    expect(componente.resumoLoteVisivel()).toBe(true);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#erro-lote-faixa')?.textContent,
+    ).toContain('menor ou igual');
+  });
+
+  it('marca os códigos existentes no conflito e permite ignorá-los', async () => {
+    const configuracao = configurar(true);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    componente.formularioLote.numeroFinal().value.set(10);
+    fixture.detectChanges();
+
+    const primeiroEnvio = componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    http
+      .expectOne(
+        (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+      )
+      .flush(
+        {
+          code: 'space_code_conflict',
+          errors: { codigos: ['A-03', 'A-07'] },
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await primeiroEnvio;
+    await aguardarAtualizacao(fixture);
+
+    const elemento = fixture.nativeElement as HTMLElement;
+    expect(componente.conflitosLote()).toEqual(['A-03', 'A-07']);
+    expect(elemento.querySelectorAll('[data-conflito="true"]').length).toBe(2);
+    expect(elemento.querySelector('#alertaConflito')?.textContent).toContain('A-03');
+    expect(componente.previaLote().codigos.length).toBe(10);
+
+    componente.formularioLote.ignorarExistentes().value.set(true);
+    const segundoEnvio = componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    const requisicao = http.expectOne(
+      (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+    );
+    expect(requisicao.request.body.ignorarExistentes).toBe(true);
+    requisicao.flush({
+      criadas: [vaga('a-01', 'A-01', 'livre'), vaga('a-02', 'A-02', 'livre')],
+      ignoradas: ['A-03', 'A-07'],
+      totalSolicitado: 10,
+    });
+    await segundoEnvio;
+    await aguardarAtualizacao(fixture);
+
+    expect(componente.sucesso()).toContain('2 códigos já existiam e foram ignorados');
+    expect(componente.conflitosLote()).toEqual([]);
+  });
+
+  it('informa quando todas as vagas do lote já existiam', async () => {
+    const configuracao = configurar(true);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    const cadastro = componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    http
+      .expectOne(
+        (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+      )
+      .flush({
+        criadas: [],
+        ignoradas: ['A-01', 'A-02', 'A-03'],
+        totalSolicitado: 3,
+      });
+    await cadastro;
+    await aguardarAtualizacao(fixture);
+
+    expect(componente.sucesso()).toBeNull();
+    expect(componente.avisoLote()).toContain('Nenhuma vaga criada');
+    expect(componente.avisoLote()).toContain('3 códigos já existiam');
+    expect(componente.previaLimpa()).toBe(true);
+  });
+
+  it('preserva a prévia quando a geração falha antes de uma resposta conclusiva', async () => {
+    const configuracao = configurar(true);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    componente.formularioLote.numeroFinal().value.set(5);
+    fixture.detectChanges();
+    const quantidadeAntes = componente.previaLote().codigos.length;
+
+    const cadastro = componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    http
+      .expectOne(
+        (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+      )
+      .flush(null, { status: 0, statusText: 'Unknown Error' });
+    await cadastro;
+
+    expect(componente.erro()).toContain('Não foi possível alcançar a API');
+    expect(componente.previaLote().codigos.length).toBe(quantidadeAntes);
+    expect(componente.previaLimpa()).toBe(false);
+  });
+
+  it('nega a geração direta para perfil sem Administrador', async () => {
+    const configuracao = configurar(false);
+    http = configuracao.http;
+
+    const fixture = TestBed.createComponent(Vagas);
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    http.expectOne((pedido) => pedido.url.includes('/api/v1/spaces')).flush(paginaVazia);
+    await aguardarAtualizacao(fixture);
+
+    await componente.cadastrarLote(new Event('submit', { cancelable: true }));
+    http.expectNone(
+      (pedido) => pedido.method === 'POST' && pedido.url.includes('/api/v1/spaces/batch'),
+    );
+    expect(componente.erro()).toContain('Seu perfil não permite gerar vagas em lote');
   });
 });
 

@@ -37,6 +37,34 @@
     <app-alerta tipo="sucesso" class="mb-4">{{ mensagem }}</app-alerta>
   }
 
+  @if (avisoLote(); as mensagem) {
+    <app-alerta tipo="info" class="mb-4">{{ mensagem }}</app-alerta>
+  }
+
+  @if (conflitosLote().length > 0) {
+    <div
+      #alertaConflito
+      id="alertaConflito"
+      tabindex="-1"
+      role="alert"
+      class="alerta alerta-perigo mb-4 focus:outline-none"
+    >
+      <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+      <div>
+        <p>
+          <strong
+            >{{ conflitosLote().length }} código{{ conflitosLote().length === 1 ? '' : 's' }} já
+            existe{{ conflitosLote().length === 1 ? '' : 'm' }}:</strong
+          >&nbsp;<span class="mono">{{ conflitosLote().join(', ') }}</span>
+        </p>
+        <p>
+          Nenhuma vaga foi criada. Marque “Ignorar códigos já cadastrados” para gerar somente as
+          ausentes.
+        </p>
+      </div>
+    </div>
+  }
+
   <section class="cartao mb-5" aria-labelledby="titulo-filtros">
     <div class="cartao-cabecalho">
       <div>
@@ -82,66 +110,340 @@
     <section class="cartao mb-5" aria-labelledby="titulo-cadastro">
       <div class="cartao-cabecalho">
         <div>
-          <h2 id="titulo-cadastro">Cadastrar vaga</h2>
-          <p>Crie uma vaga livre para uso no check-in.</p>
+          <h2 id="titulo-cadastro">Cadastrar vagas</h2>
+          <p>Crie uma vaga ou gere várias de uma vez com a mesma regra de código.</p>
         </div>
         <span class="badge badge-info">Exclusivo do Administrador</span>
       </div>
       <div class="cartao-corpo">
-        @if (resumoVisivel() && formulario().invalid()) {
-          <div
-            #resumoErro
-            tabindex="-1"
-            role="alert"
-            class="alerta alerta-perigo mb-3 focus:outline-none"
+        <div class="segmentado mb-4" role="group" aria-label="Modo de cadastro">
+          <button
+            type="button"
+            [attr.aria-pressed]="modoCadastro() === 'unica'"
+            (click)="definirModoCadastro('unica')"
           >
-            <svg
-              lucideCircleAlert
-              class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
-              aria-hidden="true"
-            ></svg>
-            <div>
-              Corrija os campos destacados antes de cadastrar.
-              @if (formulario.codigo().invalid()) {
-                <p class="mt-1">{{ formulario.codigo().errors()[0]?.message }}</p>
+            Uma vaga
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="modoCadastro() === 'lote'"
+            (click)="definirModoCadastro('lote')"
+          >
+            Em lote
+          </button>
+        </div>
+
+        @if (modoCadastro() === 'unica') {
+          @if (resumoVisivel() && formulario().invalid()) {
+            <div
+              #resumoErro
+              tabindex="-1"
+              role="alert"
+              class="alerta alerta-perigo mb-3 focus:outline-none"
+            >
+              <svg
+                lucideCircleAlert
+                class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              ></svg>
+              <div>
+                Corrija os campos destacados antes de cadastrar.
+                @if (formulario.codigo().invalid()) {
+                  <p class="mt-1">{{ formulario.codigo().errors()[0]?.message }}</p>
+                }
+              </div>
+            </div>
+          }
+
+          <form class="linha-campos" (submit)="cadastrar($event)" novalidate>
+            <div class="campo">
+              <label for="codigo-vaga">Código</label>
+              <input
+                id="codigo-vaga"
+                type="text"
+                [formField]="formulario.codigo"
+                [attr.aria-invalid]="formulario.codigo().invalid() ? 'true' : 'false'"
+                [attr.aria-describedby]="
+                  formulario.codigo().touched() && formulario.codigo().invalid()
+                    ? 'erro-codigo-vaga'
+                    : null
+                "
+                placeholder="A-01"
+              />
+              @if (formulario.codigo().touched() && formulario.codigo().invalid()) {
+                <p id="erro-codigo-vaga" class="erro">
+                  {{ formulario.codigo().errors()[0]?.message }}
+                </p>
               }
             </div>
-          </div>
-        }
 
-        <form class="linha-campos" (submit)="cadastrar($event)" novalidate>
-          <div class="campo">
-            <label for="codigo-vaga">Código</label>
-            <input
-              id="codigo-vaga"
-              type="text"
-              [formField]="formulario.codigo"
-              [attr.aria-invalid]="formulario.codigo().invalid() ? 'true' : 'false'"
-              [attr.aria-describedby]="
-                formulario.codigo().touched() && formulario.codigo().invalid()
-                  ? 'erro-codigo-vaga'
-                  : null
-              "
-              placeholder="A-01"
-            />
-            @if (formulario.codigo().touched() && formulario.codigo().invalid()) {
-              <p id="erro-codigo-vaga" class="erro">
-                {{ formulario.codigo().errors()[0]?.message }}
-              </p>
+            <div class="campo-acao">
+              <button type="submit" [disabled]="salvando()" class="botao botao-primario">
+                @if (salvando()) {
+                  <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
+                  Cadastrando…
+                } @else {
+                  Cadastrar
+                }
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (resumoLoteVisivel() && (formularioLote().invalid() || previaLote().erro)) {
+            <div
+              #resumoLote
+              tabindex="-1"
+              role="alert"
+              class="alerta alerta-perigo mb-3 focus:outline-none"
+            >
+              <svg
+                lucideCircleAlert
+                class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              ></svg>
+              <div>
+                Corrija os campos destacados antes de gerar.
+                @if (previaLote().erro) {
+                  <p class="mt-1">{{ mensagemPrevia() }}</p>
+                }
+              </div>
+            </div>
+          }
+
+          <form
+            class="grid gap-4"
+            (submit)="cadastrarLote($event)"
+            (input)="marcarPreviaSuja()"
+            (change)="marcarPreviaSuja()"
+            novalidate
+          >
+            <div class="linha-campos">
+              <div class="campo">
+                <label for="lote-prefixo">Prefixo / setor</label>
+                <input
+                  id="lote-prefixo"
+                  type="text"
+                  autocomplete="off"
+                  [formField]="formularioLote.prefixo"
+                  [attr.aria-invalid]="
+                    formularioLote.prefixo().touched() && formularioLote.prefixo().invalid()
+                      ? 'true'
+                      : 'false'
+                  "
+                  [attr.aria-describedby]="
+                    formularioLote.prefixo().touched() && formularioLote.prefixo().invalid()
+                      ? 'dica-lote-prefixo erro-lote-prefixo'
+                      : 'dica-lote-prefixo'
+                  "
+                />
+                <p id="dica-lote-prefixo" class="dica">Até 12 letras ou números. Opcional.</p>
+                @if (formularioLote.prefixo().touched() && formularioLote.prefixo().invalid()) {
+                  <p id="erro-lote-prefixo" class="erro">
+                    {{ formularioLote.prefixo().errors()[0]?.message }}
+                  </p>
+                }
+              </div>
+
+              <div class="campo">
+                <label for="lote-separador">Separador</label>
+                <select id="lote-separador" [formField]="formularioLote.separador">
+                  <option value="-">Hífen (A-01)</option>
+                  <option value="_">Sublinhado (A_01)</option>
+                  <option value=".">Ponto (A.01)</option>
+                  <option value="/">Barra (A/01)</option>
+                  <option value=" ">Espaço (A 01)</option>
+                  <option value="">Nenhum (A01)</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <label for="lote-numero-inicial">Número inicial</label>
+                <input
+                  id="lote-numero-inicial"
+                  type="number"
+                  inputmode="numeric"
+                  [formField]="formularioLote.numeroInicial"
+                  [attr.aria-invalid]="
+                    (formularioLote.numeroInicial().touched() &&
+                      formularioLote.numeroInicial().invalid()) ||
+                    previaLote().erro === 'faixa_vaga_invalida'
+                      ? 'true'
+                      : 'false'
+                  "
+                  [attr.aria-describedby]="previaLote().erro ? 'erro-lote-faixa' : null"
+                />
+                @if (
+                  formularioLote.numeroInicial().touched() &&
+                  formularioLote.numeroInicial().invalid()
+                ) {
+                  <p class="erro">{{ formularioLote.numeroInicial().errors()[0]?.message }}</p>
+                }
+              </div>
+
+              <div class="campo">
+                <label for="lote-numero-final">Número final</label>
+                <input
+                  id="lote-numero-final"
+                  type="number"
+                  inputmode="numeric"
+                  [formField]="formularioLote.numeroFinal"
+                  [attr.aria-invalid]="
+                    (formularioLote.numeroFinal().touched() &&
+                      formularioLote.numeroFinal().invalid()) ||
+                    previaLote().erro === 'faixa_vaga_invalida'
+                      ? 'true'
+                      : 'false'
+                  "
+                  [attr.aria-describedby]="previaLote().erro ? 'erro-lote-faixa' : null"
+                />
+                @if (
+                  formularioLote.numeroFinal().touched() && formularioLote.numeroFinal().invalid()
+                ) {
+                  <p class="erro">{{ formularioLote.numeroFinal().errors()[0]?.message }}</p>
+                }
+              </div>
+
+              <div class="campo">
+                <label for="lote-digitos">Dígitos</label>
+                <select id="lote-digitos" [formField]="formularioLote.digitos">
+                  <option value="1">1 (1, 2, 3)</option>
+                  <option value="2">2 (01, 02, 03)</option>
+                  <option value="3">3 (001, 002, 003)</option>
+                  <option value="4">4 (0001, 0002)</option>
+                  <option value="5">5 (00001, 00002)</option>
+                  <option value="6">6 (000001, 000002)</option>
+                </select>
+              </div>
+
+              <div class="campo">
+                <label for="lote-passo">Passo</label>
+                <select id="lote-passo" [formField]="formularioLote.passo">
+                  <option value="1">1 (1, 2, 3)</option>
+                  <option value="2">2 (1, 3, 5)</option>
+                  <option value="3">3 (1, 4, 7)</option>
+                  <option value="4">4 (1, 5, 9)</option>
+                  <option value="5">5 (1, 6, 11)</option>
+                  <option value="6">6 (1, 7, 13)</option>
+                  <option value="7">7 (1, 8, 15)</option>
+                  <option value="8">8 (1, 9, 17)</option>
+                  <option value="9">9 (1, 10, 19)</option>
+                </select>
+              </div>
+            </div>
+
+            @if (previaLote().erro) {
+              <div id="erro-lote-faixa" class="alerta alerta-perigo" role="alert">
+                <svg
+                  lucideCircleAlert
+                  class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                ></svg>
+                <p>{{ mensagemPrevia() }}</p>
+              </div>
             }
-          </div>
 
-          <div class="campo-acao">
-            <button type="submit" [disabled]="salvando()" class="botao botao-primario">
-              @if (salvando()) {
-                <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
-                Cadastrando…
-              } @else {
-                Cadastrar
-              }
-            </button>
-          </div>
-        </form>
+            <label class="interruptor interruptor-lote" for="lote-ignorar">
+              <input
+                id="lote-ignorar"
+                type="checkbox"
+                [formField]="formularioLote.ignorarExistentes"
+              />
+              <span>
+                Ignorar códigos já cadastrados
+                <small>
+                  Cria somente as vagas que ainda não existem. Sem esta opção, um código existente
+                  bloqueia o lote inteiro.
+                </small>
+              </span>
+            </label>
+
+            <div class="previa" aria-labelledby="titulo-previa-lote">
+              <div class="previa-cabecalho">
+                <div>
+                  <h3 id="titulo-previa-lote">Prévia do lote</h3>
+                  <p>{{ previaResumo() }}</p>
+                </div>
+                <span
+                  class="badge"
+                  [class.badge-atencao]="previaLote().erro || conflitosLote().length > 0"
+                  [class.badge-info]="!previaLote().erro && conflitosLote().length === 0"
+                  aria-live="polite"
+                >
+                  {{ previaContagem() }}
+                </span>
+              </div>
+              <div class="previa-corpo">
+                @if (previaLimpa()) {
+                  <div class="previa-vazia">
+                    Prévia limpa após a geração. Ajuste a faixa para uma nova prévia.
+                  </div>
+                } @else if (previaLote().codigos.length === 0) {
+                  <div class="previa-vazia">Preencha uma faixa válida para ver os códigos.</div>
+                } @else {
+                  <div class="chips-codigos" aria-label="Códigos que serão gerados">
+                    @for (codigo of previaLote().codigos; track codigo) {
+                      <span
+                        class="chip-codigo"
+                        [attr.data-conflito]="conflitosLote().includes(codigo)"
+                        [attr.title]="
+                          conflitosLote().includes(codigo) ? 'Código já cadastrado' : 'Código novo'
+                        "
+                      >
+                        {{ codigo }}
+                        @if (conflitosLote().includes(codigo)) {
+                          <span class="chip-marca" aria-hidden="true">!</span>
+                          <span class="sr-only">já existe</span>
+                        }
+                      </span>
+                    }
+                  </div>
+                }
+
+                <p class="previa-nota">
+                  A prévia é local. Ao gerar, o servidor confirma a unicidade e não reserva as
+                  vagas.
+                </p>
+                <div class="previa-rodape">
+                  <span>
+                    Intervalo: {{ formularioLote.numeroInicial().value() ?? '—' }} a
+                    {{ formularioLote.numeroFinal().value() ?? '—' }} · passo
+                    {{ formularioLote.passo().value() ?? '—' }}
+                  </span>
+                  @if (conflitosLote().length > 0) {
+                    <span class="legenda-conflito">
+                      <span class="chip-marca" aria-hidden="true">!</span>
+                      Códigos com ! já existem
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="linha-acao">
+              <button
+                type="submit"
+                class="botao botao-primario"
+                [disabled]="gerandoLote() || !loteValido()"
+              >
+                @if (gerandoLote()) {
+                  <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
+                  Gerando…
+                } @else {
+                  <svg lucidePlus class="h-4 w-4" aria-hidden="true"></svg>
+                  {{ rotuloGerar() }}
+                }
+              </button>
+              <button
+                type="button"
+                class="botao botao-secundario"
+                (click)="limparLote()"
+                [disabled]="gerandoLote()"
+              >
+                Limpar
+              </button>
+            </div>
+          </form>
+        }
       </div>
     </section>
   } @else {

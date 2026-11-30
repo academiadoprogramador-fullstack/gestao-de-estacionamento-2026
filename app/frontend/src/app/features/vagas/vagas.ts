@@ -12,10 +12,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { form, FormField, maxLength, required } from '@angular/forms/signals';
+import { form, FormField, max, maxLength, min, pattern, required } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { LucideCircleAlert, LucideLoaderCircle, LucideRefreshCw } from '@lucide/angular';
+import {
+  LucideCircleAlert,
+  LucideLoaderCircle,
+  LucidePlus,
+  LucideRefreshCw,
+} from '@lucide/angular';
 import { urlApi, ambiente } from '../../../environments/environment';
 import { mensagemDoErro, Pagina } from '../../core/http/erro-api';
 import { SessaoService } from '../../core/sessao/sessao.service';
@@ -31,6 +36,7 @@ import {
   type VisualizacaoVagas,
 } from './layout-vagas.service';
 import { PollingVagasService } from './polling-vagas.service';
+import { gerarFaixaVagas, mensagemFaixaVagas, type ResultadoFaixaVagas } from './faixa-vagas';
 
 interface VagaItem {
   readonly id: string;
@@ -55,6 +61,34 @@ interface ModeloCadastro {
   codigo: string;
 }
 
+interface ModeloLoteVagas {
+  prefixo: string;
+  separador: string;
+  numeroInicial: number | null;
+  numeroFinal: number | null;
+  digitos: string;
+  passo: string;
+  ignorarExistentes: boolean;
+}
+
+type ModoCadastro = 'unica' | 'lote';
+
+interface ResultadoGeracaoLote {
+  readonly criadas: readonly VagaItem[];
+  readonly ignoradas: readonly string[];
+  readonly totalSolicitado: number;
+}
+
+const MODELO_LOTE_INICIAL: ModeloLoteVagas = {
+  prefixo: 'A',
+  separador: '-',
+  numeroInicial: 1,
+  numeroFinal: 20,
+  digitos: '2',
+  passo: '1',
+  ignorarExistentes: false,
+};
+
 interface PosicaoFlutuante {
   readonly esquerda: number;
   readonly topo: number;
@@ -73,6 +107,7 @@ const ALTURA_FLUTUANTE = 190;
     EstadoVazio,
     LucideCircleAlert,
     LucideLoaderCircle,
+    LucidePlus,
     LucideRefreshCw,
   ],
   templateUrl: './vagas.html',
@@ -119,6 +154,110 @@ export class Vagas implements OnInit, OnDestroy {
   readonly resumoErro = viewChild<ElementRef<HTMLDivElement>>('resumoErro');
   readonly resumoVisivel = signal(false);
   readonly salvando = signal(false);
+
+  readonly modoCadastro = signal<ModoCadastro>('lote');
+  readonly modeloLote = signal<ModeloLoteVagas>({ ...MODELO_LOTE_INICIAL });
+  readonly formularioLote = form(this.modeloLote, (campo) => {
+    maxLength(campo.prefixo, 12, {
+      message: 'O prefixo deve ter até 12 caracteres.',
+    });
+    pattern(campo.prefixo, /^[A-Za-z0-9]*$/, {
+      message: 'Use apenas letras e números no prefixo.',
+    });
+    required(campo.numeroInicial, { message: 'Informe o número inicial.' });
+    min(campo.numeroInicial, 1, { message: 'O número inicial deve ser pelo menos 1.' });
+    max(campo.numeroInicial, 9999, { message: 'O número inicial deve ser no máximo 9999.' });
+    required(campo.numeroFinal, { message: 'Informe o número final.' });
+    min(campo.numeroFinal, 1, { message: 'O número final deve ser pelo menos 1.' });
+    max(campo.numeroFinal, 9999, { message: 'O número final deve ser no máximo 9999.' });
+    required(campo.digitos, { message: 'Informe o preenchimento.' });
+    pattern(campo.digitos, /^[1-6]$/, {
+      message: 'O preenchimento deve ficar entre 1 e 6 dígitos.',
+    });
+    required(campo.passo, { message: 'Informe o passo.' });
+    pattern(campo.passo, /^[1-9]$/, {
+      message: 'O passo deve ficar entre 1 e 9.',
+    });
+  });
+
+  readonly previaLote = computed<ResultadoFaixaVagas>(() => {
+    const modelo = this.formularioLote().value();
+    return gerarFaixaVagas({
+      prefixo: modelo.prefixo,
+      separador: modelo.separador,
+      numeroInicial: modelo.numeroInicial,
+      numeroFinal: modelo.numeroFinal,
+      digitos: modelo.digitos === '' ? null : Number(modelo.digitos),
+      passo: modelo.passo === '' ? null : Number(modelo.passo),
+    });
+  });
+  readonly previaLimpa = signal(false);
+  readonly conflitosLote = signal<readonly string[]>([]);
+  readonly gerandoLote = signal(false);
+  readonly resumoLoteVisivel = signal(false);
+  readonly avisoLote = signal<string | null>(null);
+  readonly resumoLote = viewChild<ElementRef<HTMLDivElement>>('resumoLote');
+  readonly alertaConflito = viewChild<ElementRef<HTMLDivElement>>('alertaConflito');
+
+  readonly mensagemPrevia = computed(() => {
+    const erro = this.previaLote().erro;
+    return erro ? mensagemFaixaVagas(erro) : null;
+  });
+
+  readonly loteValido = computed(
+    () =>
+      !this.previaLimpa() &&
+      this.formularioLote().valid() &&
+      this.previaLote().erro === null &&
+      this.previaLote().codigos.length > 0,
+  );
+
+  readonly previaContagem = computed(() => {
+    if (this.previaLimpa()) {
+      return '0 vagas';
+    }
+
+    const resultado = this.previaLote();
+    if (resultado.erro) {
+      return 'Prévia inválida';
+    }
+
+    return `${resultado.codigos.length} vaga${resultado.codigos.length === 1 ? '' : 's'}`;
+  });
+
+  readonly previaResumo = computed(() => {
+    if (this.previaLimpa()) {
+      return 'Ajuste a faixa para uma nova prévia';
+    }
+
+    const resultado = this.previaLote();
+    if (resultado.erro) {
+      return 'Ajuste os campos para continuar';
+    }
+
+    if (resultado.codigos.length === 0) {
+      return 'Preencha uma faixa válida';
+    }
+
+    const primeiro = resultado.codigos[0];
+    const ultimo = resultado.codigos[resultado.codigos.length - 1];
+    return primeiro === ultimo ? primeiro : `${primeiro} até ${ultimo}`;
+  });
+
+  readonly rotuloGerar = computed(() => {
+    if (this.gerandoLote()) {
+      return 'Gerando…';
+    }
+
+    if (this.previaLimpa()) {
+      return 'Gerar vagas';
+    }
+
+    const quantidade = this.previaLote().codigos.length;
+    return quantidade > 0
+      ? `Gerar ${quantidade} vaga${quantidade === 1 ? '' : 's'}`
+      : 'Gerar vagas';
+  });
 
   private consultaEmAndamento = false;
   private recargaPendente = false;
@@ -437,6 +576,134 @@ export class Vagas implements OnInit, OnDestroy {
     } finally {
       this.salvando.set(false);
     }
+  }
+
+  definirModoCadastro(modo: ModoCadastro): void {
+    this.modoCadastro.set(modo);
+    this.erro.set(null);
+    this.sucesso.set(null);
+    this.avisoLote.set(null);
+    this.conflitosLote.set([]);
+  }
+
+  marcarPreviaSuja(): void {
+    this.previaLimpa.set(false);
+    if (this.conflitosLote().length > 0) {
+      this.conflitosLote.set([]);
+      this.erro.set(null);
+    }
+  }
+
+  limparLote(): void {
+    const inicial = { ...MODELO_LOTE_INICIAL };
+    this.modeloLote.set(inicial);
+    this.formularioLote().reset(inicial);
+    this.previaLimpa.set(false);
+    this.conflitosLote.set([]);
+    this.resumoLoteVisivel.set(false);
+    this.gerandoLote.set(false);
+    this.erro.set(null);
+    this.sucesso.set(null);
+    this.avisoLote.set(null);
+  }
+
+  async cadastrarLote(evento: Event): Promise<void> {
+    evento.preventDefault();
+    this.formularioLote().markAsTouched();
+    this.erro.set(null);
+    this.sucesso.set(null);
+    this.avisoLote.set(null);
+    this.conflitosLote.set([]);
+
+    if (this.previaLimpa() || this.formularioLote().invalid() || this.previaLote().erro) {
+      this.resumoLoteVisivel.set(true);
+      this.detector.detectChanges();
+      queueMicrotask(() => this.resumoLote()?.nativeElement.focus());
+      return;
+    }
+
+    if (!this.ehAdministrador()) {
+      this.erro.set('Seu perfil não permite gerar vagas em lote.');
+      return;
+    }
+
+    const modelo = this.formularioLote().value();
+    this.gerandoLote.set(true);
+
+    try {
+      const resposta = await firstValueFrom(
+        this.http.post<ResultadoGeracaoLote>(urlApi('/api/v1/spaces/batch'), {
+          prefixo: modelo.prefixo,
+          separador: modelo.separador,
+          numeroInicial: modelo.numeroInicial,
+          numeroFinal: modelo.numeroFinal,
+          digitos: Number(modelo.digitos),
+          passo: Number(modelo.passo),
+          ignorarExistentes: modelo.ignorarExistentes,
+        }),
+      );
+
+      const criadas = resposta.criadas.length;
+      const ignoradas = resposta.ignoradas.length;
+
+      if (criadas > 0) {
+        this.sucesso.set(
+          `${criadas} vaga${criadas === 1 ? '' : 's'} gerada${criadas === 1 ? '' : 's'}.` +
+            (ignoradas > 0 ? ` ${this.mensagemIgnoradas(ignoradas)}` : ''),
+        );
+      } else {
+        this.avisoLote.set(`Nenhuma vaga criada. ${this.mensagemIgnoradas(ignoradas)}`);
+      }
+
+      this.conflitosLote.set([]);
+      this.resumoLoteVisivel.set(false);
+      // A prévia é limpa após o comando; a ação só volta a ficar disponível
+      // quando o Administrador ajusta a faixa para uma nova prévia.
+      this.previaLimpa.set(true);
+      await this.polling.notificarComando();
+    } catch (erro) {
+      if (erro instanceof HttpErrorResponse && erro.status === 409) {
+        const codigos = this.extrairCodigosConflitantes(erro);
+        if (codigos.length > 0) {
+          this.conflitosLote.set(codigos);
+          this.previaLimpa.set(false);
+          this.resumoLoteVisivel.set(false);
+          this.detector.detectChanges();
+          queueMicrotask(() => this.alertaConflito()?.nativeElement.focus());
+        } else {
+          this.erro.set(
+            mensagemDoErro(
+              erro,
+              'O lote não pôde ser confirmado por uma operação concorrente. Recarregue e tente novamente.',
+            ),
+          );
+        }
+      } else {
+        this.erro.set(mensagemDoErro(erro, 'Não foi possível gerar as vagas.'));
+      }
+    } finally {
+      this.gerandoLote.set(false);
+    }
+  }
+
+  private extrairCodigosConflitantes(erro: HttpErrorResponse): readonly string[] {
+    if (typeof erro.error !== 'object' || erro.error === null) {
+      return [];
+    }
+
+    const problema = erro.error as {
+      readonly errors?: { readonly codigos?: unknown };
+    };
+    const codigos = problema.errors?.codigos;
+    return Array.isArray(codigos)
+      ? codigos.filter((codigo): codigo is string => typeof codigo === 'string')
+      : [];
+  }
+
+  private mensagemIgnoradas(quantidade: number): string {
+    return quantidade === 1
+      ? '1 código já existia e foi ignorado.'
+      : `${quantidade} códigos já existiam e foram ignorados.`;
   }
 
   private prefixoDaVaga(codigo: string): string {

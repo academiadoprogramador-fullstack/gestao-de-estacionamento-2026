@@ -72,6 +72,11 @@ test('tema, tooltip e viewport estreito preservam acessibilidade', async ({ page
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
+  await expect(page.locator('#menu-lateral')).toBeVisible();
+  await page.getByRole('button', { name: 'Recolher menu lateral' }).click();
+  await expect(page.locator('.layout-app')).toHaveClass(/menu-recolhido/);
+  await page.getByRole('button', { name: 'Expandir menu lateral' }).click();
+
   const temaInicial = await page.locator('html').getAttribute('data-tema');
   await page.getByRole('button', { name: /tema/i }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-tema', temaInicial!);
@@ -87,6 +92,14 @@ test('tema, tooltip e viewport estreito preservam acessibilidade', async ({ page
   await expect(page.getByRole('tooltip')).toBeHidden();
 
   await page.setViewportSize({ width: 320, height: 900 });
+  const menu = page.locator('#menu-lateral');
+
+  await expect.poll(async () => (await menu.boundingBox())!.x).toBeLessThan(0);
+  await page.getByRole('button', { name: 'Abrir menu de navegação' }).click();
+  await expect.poll(async () => (await menu.boundingBox())!.x).toBe(0);
+  await page.getByRole('button', { name: 'Fechar menu lateral' }).click();
+  await expect.poll(async () => (await menu.boundingBox())!.x).toBeLessThan(0);
+
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,

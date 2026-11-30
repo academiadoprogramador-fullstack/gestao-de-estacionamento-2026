@@ -45,7 +45,16 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Dados: `.tabela-rolagem`, `.mono`, `.lista-itens`.
 - Componentes Angular compartilhados: `app-cabecalho-pagina`, `app-alerta`, `app-ajuda-contextual`, `app-estado-vazio`, `app-alternador-tema`.
 
-## 5. Tooltip contextual
+## 5. Navegação
+
+- A navegação autenticada fica em uma sidebar abaixo do cabeçalho.
+- No desktop, alterna entre 248 px com rótulos e 72 px somente com ícones; os rótulos continuam disponíveis para tecnologias assistivas.
+- No mobile, abre como drawer de 280 px, com overlay, botão de fechar, Escape e fechamento ao selecionar um item.
+- O item atual usa `aria-current="page"`; o alternador usa `aria-expanded` e `aria-controls`.
+- O estado recolhido/aberto fica apenas em memória e não é persistido.
+- As margens horizontais do cabeçalho acompanham a coluna do conteúdo principal nos estados expandido e recolhido.
+
+## 6. Tooltip contextual
 
 - `app-ajuda-contextual` usa `?` para explicação e `!` para atenção/limitação.
 - O ícone é inline ao lado de título, campo ou ação; não cria seção de tutorial.
@@ -54,7 +63,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Usa `role="tooltip"`, `aria-expanded`, `aria-controls` e `aria-describedby`.
 - O conteúdo deve ser curto (idealmente até cinco itens). Erros e bloqueios nunca ficam somente no tooltip.
 
-## 6. Linguagem
+## 7. Linguagem
 
 - Prefira verbos de operação: registrar, conferir, consultar, acertar, confirmar.
 - Mensagens seguem fato → impacto → próxima ação.
@@ -62,7 +71,7 @@ Os tokens ficam em `src/styles.css` e são aplicados por `data-tema="claro|escur
 - Use “atendimento”, “vistoria”, “pedido”, “entrega”, “saldo”, “diária”, “vaga” e “identificador”.
 - Não repita a mesma regra no cabeçalho, em uma dica e no rodapé.
 
-## 7. Acessibilidade
+## 8. Acessibilidade
 
 - Mantenha landmarks, um `h1` por tela e rótulos associados aos campos.
 - Bordas de controles usam `--borda-forte` para atingir 3:1; textos auxiliares usam `--texto-suave` ou `--texto-fraco`, ambos acima de 4,5:1 nos temas atuais.

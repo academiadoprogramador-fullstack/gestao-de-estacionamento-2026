@@ -65,5 +65,17 @@ describe('App', () => {
     expect(texto).toContain('Operação');
     expect(texto).toContain('Administração');
     expect(elemento.querySelector('button[aria-label*="tema"]')).not.toBeNull();
+    expect(elemento.querySelector('#menu-lateral')).not.toBeNull();
+    const rotulos = Array.from(
+      elemento.querySelectorAll<HTMLElement>('#menu-lateral .nav-texto'),
+    ).map((item) => item.textContent?.trim());
+    expect(rotulos.indexOf('Check-in')).toBeLessThan(rotulos.indexOf('Fila de retiradas'));
+
+    const alternar = elemento.querySelector<HTMLButtonElement>(
+      'button[aria-label="Recolher menu lateral"]',
+    );
+    alternar?.click();
+    await fixture.whenStable();
+    expect(elemento.querySelector('.layout-app')?.classList.contains('menu-recolhido')).toBe(true);
   });
 });

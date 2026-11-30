@@ -42,9 +42,9 @@ A ajuda é um botão de ícone inline ao lado do título, campo ou ação relaci
 
 Alternativas descartadas: `details/summary` em seção própria, que foi o padrão anterior e ainda ocupava espaço no layout; `title` nativo apenas no hover, inacessível a teclado e toque; modal para toda explicação, com custo e interrupção desproporcionais.
 
-### 5. Navegação agrupada por domínio
+### 5. Sidebar retrátil com ícones
 
-O shell passa a ter uma linha de marca/ações e uma faixa de navegação com grupos **Operação** (Área de trabalho, Consulta, Check-in, Retiradas, Entrega) e **Administração** (Funcionários e tarifas). Em telas estreitas, a faixa rola horizontalmente e os rótulos de grupo são ocultados; o item atual usa `aria-current="page"`. Alternativa descartada: menu lateral com drawer, que exigiria nova interação e mais estados sem necessidade imediata.
+O topo mantém marca, tema, usuário e logout. A navegação migra para uma sidebar fixa abaixo do cabeçalho, com grupos **Operação** e **Administração**, ícones e item atual marcado por `aria-current="page"`. No desktop, a sidebar abre com 248 px e pode ser recolhida para 72 px, exibindo apenas ícones; os textos permanecem no DOM como conteúdo acessível. No mobile, vira um drawer de 280 px aberto pelo botão do cabeçalho, com overlay e fechamento por overlay, Escape ou clique em um item. O estado de recolhimento é somente em memória: não cria nova preferência persistida. Alternativas descartadas: manter a faixa superior, que consome largura e comprime telas de operação; sidebar fixa sem recolhimento, que reduz a área útil em telas menores.
 
 ### 6. Migração em três ondas
 
@@ -65,7 +65,7 @@ Os protótipos ficam em `prototypes/` e usam CSS inline com os mesmos tokens e c
 | Arquivo | Cobertura visual |
 | --- | --- |
 | `login.html` | Tema, validação, foco e resumo de erro. |
-| `area-de-trabalho.html` | Shell, navegação agrupada, sessão, atalhos e tooltip de sessão. |
+| `area-de-trabalho.html` | Shell, sidebar retrátil, sessão, atalhos e tooltip de sessão. |
 | `consulta-operacional.html` | Abas Vagas/Atendimentos, filtros, estados, leitura sensível e tooltips inline. |
 | `check-in.html` | Formulário completo, validação, fotos opcionais e confirmação. |
 | `retiradas-e-caixa.html` | Fila, novo pedido, caixa, acerto, ajustes administrativos e tooltips inline. |

@@ -217,3 +217,71 @@ O sistema SHALL permitir aos três perfis listar, com paginação, os atendiment
 
 - **WHEN** existem mais atendimentos em aberto do que o tamanho de página
 - **THEN** é possível navegar por todas as páginas mantendo a ordem estável e a projeção por perfil
+
+### Requirement: Vistorias visíveis no detalhe do atendimento
+
+O detalhe do atendimento SHALL apresentar automaticamente a vistoria textual de entrada, a vistoria textual de saída quando existir e as fotos confirmadas das duas vistorias para os três perfis que já podem consultar o atendimento, sem exigir ação separada de leitura. O documento completo do titular SHALL permanecer sob ação explícita e auditada.
+
+#### Scenario: Entrada e saída visíveis ao selecionar
+
+- **WHEN** um dos três perfis seleciona um atendimento com vistoria de entrada e vistoria de saída registradas
+- **THEN** o detalhe exibe os dois textos automaticamente, com autor e horário, sem botão intermediário de “ler vistoria”
+
+#### Scenario: Atendimento sem vistoria de saída
+
+- **WHEN** o atendimento ainda não possui vistoria de saída
+- **THEN** o detalhe mantém a vistoria de entrada visível e indica que a saída ainda não foi registrada, sem bloquear a consulta
+
+#### Scenario: Fotos carregadas com o detalhe
+
+- **WHEN** o detalhe é aberto e existem fotos confirmadas
+- **THEN** a lista e as miniaturas das fotos são carregadas automaticamente para o perfil autorizado, sem exigir “Consultar fotos”
+
+#### Scenario: Atendimento sem fotos
+
+- **WHEN** a vistoria não possui fotos
+- **THEN** o detalhe informa que nenhuma foto foi anexada e mantém os textos visíveis
+
+#### Scenario: Falha de leitura não apaga o restante
+
+- **WHEN** a leitura de uma vistoria ou de uma foto falha
+- **THEN** o detalhe apresenta erro textual no bloco afetado e mantém os demais dados do atendimento disponíveis
+
+#### Scenario: Troca de seleção descarta leitura tardia
+
+- **WHEN** o funcionário troca de atendimento, fecha o detalhe ou sai da tela antes da resposta
+- **THEN** a leitura atrasada é descartada e não aparece associada ao atendimento errado
+
+#### Scenario: Documento continua protegido
+
+- **WHEN** o detalhe é aberto
+- **THEN** o número completo do documento não é exibido automaticamente e continua exigindo ação explícita de leitura com auditoria
+
+### Requirement: Abertura da busca a partir da vaga
+
+A SPA SHALL aceitar a abertura da busca de atendimentos a partir do painel de uma vaga ocupada, já com a busca por identificador preenchida e executada, sem abrir conteúdo sensível automaticamente.
+
+#### Scenario: Ação a partir do painel da vaga
+
+- **WHEN** o funcionário aciona “Abrir atendimento” no painel de uma vaga ocupada
+- **THEN** a tela de atendimentos abre com o tipo de busca “identificador”, o termo preenchido e a busca exata executada para o atendimento da vaga
+
+#### Scenario: Nenhuma leitura sensível automática
+
+- **WHEN** a busca é aberta a partir da vaga
+- **THEN** a tela carrega apenas a projeção de listagem permitida, sem solicitar documento, vistoria ou fotos automaticamente
+
+#### Scenario: Parâmetros ausentes ou inválidos
+
+- **WHEN** a tela de atendimentos é aberta sem os parâmetros esperados ou com valores inválidos
+- **THEN** ela permanece no estado normal, sem executar busca automática nem exibir erro de parâmetro ao usuário
+
+#### Scenario: Identificador sem resultado
+
+- **WHEN** a busca automática não encontra o identificador informado
+- **THEN** a tela mostra o estado vazio da busca, sem revelar se o atendimento existe em outro contexto ou perfil
+
+#### Scenario: Contexto alterado durante a busca
+
+- **WHEN** o funcionário altera a busca ou sai da tela antes da resposta automática
+- **THEN** a resposta tardia é descartada e não substitui a seleção ou o conteúdo atual

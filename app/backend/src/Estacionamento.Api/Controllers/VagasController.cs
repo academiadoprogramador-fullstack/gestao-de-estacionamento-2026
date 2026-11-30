@@ -56,7 +56,56 @@ public sealed class VagasController : ControllerBase
 
         return Created($"/api/v1/spaces/{resultado.Id}", resultado);
     }
+
+    /// <summary>
+    /// Gera uma faixa numerada de vagas em uma única transação. Exclusivo do
+    /// Administrador. Respostas: 201 quando cria ao menos uma vaga; 200 quando
+    /// todas já existiam e foram ignoradas; 400 validação; 403 perfil; 409
+    /// conflito de código sem a opção de ignorar. Nenhuma vaga é reservada.
+    /// </summary>
+    [HttpPost("batch")]
+    [Authorize(Policy = PoliticasAutorizacao.Administrador)]
+    [ProducesResponseType<ResultadoGeracaoVagas>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ResultadoGeracaoVagas>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GerarLote(
+        [FromBody] GerarVagasLoteRequisicao requisicao,
+        CancellationToken cancellationToken)
+    {
+        var resultado = await _vagas.GerarLoteAsync(
+            AtorHttp.Obter(User),
+            new RequisicaoGerarVagas(
+                requisicao.Prefixo,
+                requisicao.Separador,
+                requisicao.NumeroInicial,
+                requisicao.NumeroFinal,
+                requisicao.Digitos ?? 2,
+                requisicao.Passo ?? 1,
+                requisicao.IgnorarExistentes ?? false),
+            CorrelacaoHttp.Obter(HttpContext),
+            cancellationToken);
+
+        return resultado.Criadas.Count > 0
+            ? StatusCode(StatusCodes.Status201Created, resultado)
+            : Ok(resultado);
+    }
 }
 
 /// <summary>Código informado no cadastro de vaga.</summary>
 public sealed record CadastrarVagaRequisicao(string? Codigo);
+
+/// <summary>
+/// Faixa informada na geração em lote. <see cref="Digitos"/> e
+/// <see cref="Passo"/> têm padrão 2 e 1; <see cref="IgnorarExistentes"/> é
+/// falso por omissão, de modo que um código existente bloqueia o lote.
+/// </summary>
+public sealed record GerarVagasLoteRequisicao(
+    string? Prefixo,
+    string? Separador,
+    int NumeroInicial,
+    int NumeroFinal,
+    int? Digitos,
+    int? Passo,
+    bool? IgnorarExistentes);

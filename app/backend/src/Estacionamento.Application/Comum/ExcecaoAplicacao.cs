@@ -47,8 +47,11 @@ public sealed class ExcecaoAplicacao : Exception
     public static ExcecaoAplicacao NaoEncontrado(string codigo, string mensagem) =>
         new(TipoFalha.NaoEncontrado, codigo, mensagem);
 
-    public static ExcecaoAplicacao Conflito(string codigo, string mensagem) =>
-        new(TipoFalha.Conflito, codigo, mensagem);
+    public static ExcecaoAplicacao Conflito(
+        string codigo,
+        string mensagem,
+        IReadOnlyDictionary<string, string[]>? erros = null) =>
+        new(TipoFalha.Conflito, codigo, mensagem, erros);
 
     public static ExcecaoAplicacao RegraNaoSatisfeita(string codigo, string mensagem) =>
         new(TipoFalha.RegraNaoSatisfeita, codigo, mensagem);

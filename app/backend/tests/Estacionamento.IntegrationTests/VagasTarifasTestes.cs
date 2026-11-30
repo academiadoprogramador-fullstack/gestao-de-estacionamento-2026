@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Estacionamento.Domain.Autenticacao;
+using Estacionamento.Infrastructure.Persistencia;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Estacionamento.IntegrationTests;
 
@@ -222,6 +225,283 @@ public sealed class VagasTarifasTestes
             versaoBaseEsperada = 2
         });
         Assert.AreEqual(HttpStatusCode.BadRequest, zero.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task GeracaoEmLoteCriaVagasNormalizadasEAuditaCadaUma()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+
+        var resposta = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            prefixo = "  b  ",
+            separador = "-",
+            numeroInicial = 1,
+            numeroFinal = 5,
+            digitos = 2,
+            passo = 1
+        });
+
+        Assert.AreEqual(HttpStatusCode.Created, resposta.StatusCode, await resposta.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        var criadas = json.RootElement.GetProperty("criadas").EnumerateArray().ToArray();
+
+        CollectionAssert.AreEqual(
+            new[] { "B-01", "B-02", "B-03", "B-04", "B-05" },
+            criadas.Select(vaga => vaga.GetProperty("codigo").GetString()).ToArray());
+        Assert.IsTrue(criadas.All(vaga => vaga.GetProperty("situacao").GetString() == "livre"));
+        Assert.AreEqual(0, json.RootElement.GetProperty("ignoradas").GetArrayLength());
+        Assert.AreEqual(5, json.RootElement.GetProperty("totalSolicitado").GetInt32());
+
+        var listagem = await administrador.GetAsync("/api/v1/spaces?code=b-&page=1&pageSize=100");
+        using var jsonListagem = JsonDocument.Parse(await listagem.Content.ReadAsStringAsync());
+        Assert.AreEqual(5, jsonListagem.RootElement.GetProperty("total").GetInt32());
+
+        using var escopo = fabrica.Services.CreateScope();
+        var db = escopo.ServiceProvider.GetRequiredService<EstacionamentoDbContext>();
+        var ids = criadas.Select(vaga => vaga.GetProperty("id").GetGuid()).ToHashSet();
+        var eventos = await db.EventosAuditoriaNegocio
+            .AsNoTracking()
+            .Where(evento => evento.Tipo == "vaga_cadastrada" && ids.Contains(evento.AlvoId))
+            .ToListAsync();
+
+        Assert.AreEqual(5, eventos.Count);
+        Assert.IsTrue(eventos.All(evento => evento.Detalhe == "lote"));
+    }
+
+    [TestMethod]
+    public async Task GeracaoEmLoteBloqueiaConflitoEPermiteIgnorarExistentes()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+
+        await Fase2Apoio.CriarVagaAsync(administrador, "A-01");
+        await Fase2Apoio.CriarVagaAsync(administrador, "A-03");
+
+        var corpo = new
+        {
+            prefixo = "A",
+            separador = "-",
+            numeroInicial = 1,
+            numeroFinal = 5,
+            digitos = 2,
+            passo = 1
+        };
+
+        var conflito = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", corpo);
+        Assert.AreEqual(HttpStatusCode.Conflict, conflito.StatusCode);
+        Assert.AreEqual("space_code_conflict", await Fase2Apoio.CodigoDoErroAsync(conflito));
+
+        using (var problema = JsonDocument.Parse(await conflito.Content.ReadAsStringAsync()))
+        {
+            var codigos = problema.RootElement
+                .GetProperty("errors")
+                .GetProperty("codigos")
+                .EnumerateArray()
+                .Select(item => item.GetString())
+                .ToArray();
+            CollectionAssert.AreEquivalent(new[] { "A-01", "A-03" }, codigos);
+        }
+
+        var aposConflito = await administrador.GetAsync("/api/v1/spaces?page=1&pageSize=100");
+        using (var jsonAposConflito = JsonDocument.Parse(await aposConflito.Content.ReadAsStringAsync()))
+        {
+            Assert.AreEqual(2, jsonAposConflito.RootElement.GetProperty("total").GetInt32());
+        }
+
+        var comIgnorar = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            corpo.separador,
+            corpo.numeroInicial,
+            corpo.numeroFinal,
+            corpo.digitos,
+            corpo.passo,
+            ignorarExistentes = true
+        });
+        Assert.AreEqual(HttpStatusCode.Created, comIgnorar.StatusCode);
+        using (var json = JsonDocument.Parse(await comIgnorar.Content.ReadAsStringAsync()))
+        {
+            CollectionAssert.AreEqual(
+                new[] { "A-02", "A-04", "A-05" },
+                json.RootElement.GetProperty("criadas")
+                    .EnumerateArray()
+                    .Select(vaga => vaga.GetProperty("codigo").GetString())
+                    .ToArray());
+            CollectionAssert.AreEqual(
+                new[] { "A-01", "A-03" },
+                json.RootElement.GetProperty("ignoradas")
+                    .EnumerateArray()
+                    .Select(item => item.GetString())
+                    .ToArray());
+            Assert.AreEqual(5, json.RootElement.GetProperty("totalSolicitado").GetInt32());
+        }
+
+        var repetido = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            corpo.separador,
+            corpo.numeroInicial,
+            corpo.numeroFinal,
+            corpo.digitos,
+            corpo.passo,
+            ignorarExistentes = true
+        });
+        Assert.AreEqual(HttpStatusCode.OK, repetido.StatusCode);
+        using (var jsonRepetido = JsonDocument.Parse(await repetido.Content.ReadAsStringAsync()))
+        {
+            Assert.AreEqual(0, jsonRepetido.RootElement.GetProperty("criadas").GetArrayLength());
+            Assert.AreEqual(5, jsonRepetido.RootElement.GetProperty("ignoradas").GetArrayLength());
+            Assert.AreEqual(5, jsonRepetido.RootElement.GetProperty("totalSolicitado").GetInt32());
+        }
+
+        var final = await administrador.GetAsync("/api/v1/spaces?page=1&pageSize=100");
+        using var jsonFinal = JsonDocument.Parse(await final.Content.ReadAsStringAsync());
+        Assert.AreEqual(5, jsonFinal.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task GeracaoEmLoteValidaEntradasENegaOutrosPerfis()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+        var (caixa, _) = await Fase2Apoio.EntrarCaixaAsync(fabrica);
+        var (manobrista, _) = await Fase2Apoio.EntrarManobristaAsync(fabrica);
+
+        var corpo = new
+        {
+            prefixo = "A",
+            separador = "-",
+            numeroInicial = 1,
+            numeroFinal = 5,
+            digitos = 2,
+            passo = 1
+        };
+
+        foreach (var cliente in new[] { caixa, manobrista })
+        {
+            var negado = await cliente.PostAsJsonAsync("/api/v1/spaces/batch", corpo);
+            Assert.AreEqual(HttpStatusCode.Forbidden, negado.StatusCode);
+        }
+
+        var prefixoInvalido = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            prefixo = "A-1",
+            corpo.separador,
+            corpo.numeroInicial,
+            corpo.numeroFinal,
+            corpo.digitos,
+            corpo.passo
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, prefixoInvalido.StatusCode);
+        Assert.AreEqual("prefixo_vaga_invalido", await Fase2Apoio.CodigoDoErroAsync(prefixoInvalido));
+
+        var separadorInvalido = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            separador = "|",
+            corpo.numeroInicial,
+            corpo.numeroFinal,
+            corpo.digitos,
+            corpo.passo
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, separadorInvalido.StatusCode);
+        Assert.AreEqual("separador_vaga_invalido", await Fase2Apoio.CodigoDoErroAsync(separadorInvalido));
+
+        var digitosInvalidos = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            corpo.separador,
+            corpo.numeroInicial,
+            corpo.numeroFinal,
+            digitos = 7,
+            corpo.passo
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, digitosInvalidos.StatusCode);
+        Assert.AreEqual("digitos_vaga_invalidos", await Fase2Apoio.CodigoDoErroAsync(digitosInvalidos));
+
+        var faixaInvalida = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            corpo.separador,
+            numeroInicial = 10,
+            numeroFinal = 1,
+            corpo.digitos,
+            corpo.passo
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, faixaInvalida.StatusCode);
+        Assert.AreEqual("faixa_vaga_invalida", await Fase2Apoio.CodigoDoErroAsync(faixaInvalida));
+
+        var loteInvalido = await administrador.PostAsJsonAsync("/api/v1/spaces/batch", new
+        {
+            corpo.prefixo,
+            corpo.separador,
+            corpo.numeroInicial,
+            numeroFinal = 101,
+            corpo.digitos,
+            corpo.passo
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, loteInvalido.StatusCode);
+        Assert.AreEqual("lote_vaga_invalido", await Fase2Apoio.CodigoDoErroAsync(loteInvalido));
+
+        var listagem = await administrador.GetAsync("/api/v1/spaces?page=1&pageSize=100");
+        using var json = JsonDocument.Parse(await listagem.Content.ReadAsStringAsync());
+        Assert.AreEqual(0, json.RootElement.GetProperty("total").GetInt32());
+    }
+
+    [TestMethod]
+    public async Task GeracaoEmLoteConcorrenteNaoDuplicaCodigos()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+
+        var corpo = new
+        {
+            prefixo = "R",
+            separador = "-",
+            numeroInicial = 1,
+            numeroFinal = 20,
+            digitos = 2,
+            passo = 1
+        };
+
+        var respostas = await Task.WhenAll(
+            administrador.PostAsJsonAsync("/api/v1/spaces/batch", corpo),
+            administrador.PostAsJsonAsync("/api/v1/spaces/batch", corpo));
+
+        Assert.AreEqual(1, respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created));
+        Assert.AreEqual(1, respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Conflict));
+
+        var listagem = await administrador.GetAsync("/api/v1/spaces?code=R-&page=1&pageSize=100");
+        using var json = JsonDocument.Parse(await listagem.Content.ReadAsStringAsync());
+        var itens = json.RootElement.GetProperty("items").EnumerateArray().ToArray();
+        Assert.AreEqual(20, itens.Length);
+        Assert.AreEqual(20, itens.Select(item => item.GetProperty("codigo").GetString()).Distinct().Count());
+    }
+
+    [TestMethod]
+    public async Task CadastroIndividualContinuaComAuditoriaSemOrigemEmLote()
+    {
+        using var fabrica = Fase2Apoio.NovaFabrica();
+        await fabrica.ProvisionarContasAsync();
+        var (administrador, _) = await Fase2Apoio.EntrarAdministradorAsync(fabrica);
+
+        using var vaga = await Fase2Apoio.CriarVagaAsync(administrador, "  s-01  ");
+        var id = vaga.RootElement.GetProperty("id").GetGuid();
+        Assert.AreEqual("S-01", vaga.RootElement.GetProperty("codigo").GetString());
+
+        using var escopo = fabrica.Services.CreateScope();
+        var db = escopo.ServiceProvider.GetRequiredService<EstacionamentoDbContext>();
+        var evento = await db.EventosAuditoriaNegocio
+            .AsNoTracking()
+            .SingleAsync(auditoria => auditoria.Tipo == "vaga_cadastrada" && auditoria.AlvoId == id);
+
+        Assert.IsNull(evento.Detalhe);
     }
 }
 

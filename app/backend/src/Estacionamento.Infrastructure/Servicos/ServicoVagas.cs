@@ -86,6 +86,125 @@ public sealed class ServicoVagas : IServicoVagas
         return Mapear(vaga, SituacaoVaga.Livre);
     }
 
+    public async Task<ResultadoGeracaoVagas> GerarLoteAsync(
+        AtorAtual ator,
+        RequisicaoGerarVagas requisicao,
+        string? correlacao,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ator.EhAdministrador)
+        {
+            throw ExcecaoAplicacao.AcessoNegado();
+        }
+
+        if (!GeradorFaixasVagas.TentarGerar(
+                requisicao.Prefixo,
+                requisicao.Separador,
+                requisicao.NumeroInicial,
+                requisicao.NumeroFinal,
+                requisicao.Digitos,
+                requisicao.Passo,
+                out var codigos,
+                out var erro))
+        {
+            throw ExcecaoAplicacao.Validacao(erro!, MensagemDaFaixa(erro!));
+        }
+
+        // A conferência é feita antes da transação para devolver todos os
+        // conflitos de uma vez. O índice único continua sendo a autoridade
+        // contra uma inserção concorrente entre a conferência e a gravação.
+        var existentes = await _db.Vagas
+            .AsNoTracking()
+            .Where(vaga => codigos.Contains(vaga.CodigoNormalizado))
+            .Select(vaga => vaga.CodigoNormalizado)
+            .ToListAsync(cancellationToken);
+
+        var conjuntoExistentes = existentes.ToHashSet(StringComparer.Ordinal);
+        var ignoradas = codigos
+            .Where(codigo => conjuntoExistentes.Contains(codigo))
+            .ToArray();
+
+        if (ignoradas.Length > 0 && !requisicao.IgnorarExistentes)
+        {
+            throw ExcecaoAplicacao.Conflito(
+                "space_code_conflict",
+                "Já existem vagas com os códigos informados. Nenhuma vaga foi criada.",
+                new Dictionary<string, string[]> { ["codigos"] = ignoradas });
+        }
+
+        var novos = codigos
+            .Where(codigo => !conjuntoExistentes.Contains(codigo))
+            .ToArray();
+
+        if (novos.Length == 0)
+        {
+            return new ResultadoGeracaoVagas([], ignoradas, codigos.Count);
+        }
+
+        var agora = _relogio.UtcNow;
+        await using var transacao = await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var criadas = novos
+                .Select(codigo => new Vaga
+                {
+                    Id = Guid.NewGuid(),
+                    Codigo = codigo,
+                    CodigoNormalizado = codigo,
+                    CriadoPorId = ator.Id,
+                    CriadoEmUtc = agora
+                })
+                .ToArray();
+
+            foreach (var vaga in criadas)
+            {
+                _db.Vagas.Add(vaga);
+                _auditoria.Adicionar(new EventoAuditoriaNegocio(
+                    TiposAuditoriaNegocio.VagaCadastrada,
+                    ator.Id,
+                    "vaga",
+                    vaga.Id,
+                    agora,
+                    correlacao,
+                    "lote"));
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+            await transacao.CommitAsync(cancellationToken);
+
+            return new ResultadoGeracaoVagas(
+                criadas.Select(vaga => Mapear(vaga, SituacaoVaga.Livre)).ToArray(),
+                ignoradas,
+                codigos.Count);
+        }
+        catch (Exception excecao) when (
+            ErrosSql.EhDeadlock(excecao) || ErrosSql.EhViolacaoUnicidade(excecao))
+        {
+            try
+            {
+                await transacao.RollbackAsync(cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                // O SQL Server pode já ter encerrado a transação vítima do deadlock.
+            }
+
+            if (ErrosSql.EhDeadlock(excecao))
+            {
+                throw ExcecaoAplicacao.Conflito(
+                    "concurrency_conflict",
+                    "O lote não pôde ser confirmado por uma operação concorrente. " +
+                    "Nenhuma vaga foi criada; recarregue e tente novamente.");
+            }
+
+            throw ExcecaoAplicacao.Conflito(
+                "space_code_conflict",
+                "Um ou mais códigos foram cadastrados por outra operação. " +
+                "Nenhuma vaga foi criada; recarregue e tente novamente.");
+        }
+    }
+
     public async Task<Pagina<VagaResumo>> ConsultarAsync(
         AtorAtual ator,
         FiltroVagas filtro,
@@ -185,6 +304,21 @@ public sealed class ServicoVagas : IServicoVagas
                 "A situação deve ser 'livre' ou 'ocupada'.")
         };
     }
+
+    private static string MensagemDaFaixa(string codigo) => codigo switch
+    {
+        ErrosFaixaVagas.PrefixoInvalido =>
+            $"O prefixo deve ter até {GeradorFaixasVagas.TamanhoMaximoPrefixo} letras ou números, sem espaços ou símbolos.",
+        ErrosFaixaVagas.SeparadorInvalido =>
+            "O separador deve ser nenhum, hífen, sublinhado, ponto, barra ou espaço.",
+        ErrosFaixaVagas.DigitosInvalidos =>
+            $"O preenchimento deve ficar entre {GeradorFaixasVagas.DigitosMinimos} e {GeradorFaixasVagas.DigitosMaximos} dígitos.",
+        ErrosFaixaVagas.FaixaInvalida =>
+            "Informe números entre 1 e 9999, com inicial menor ou igual ao final e passo de 1 a 9.",
+        ErrosFaixaVagas.LoteInvalido =>
+            $"Gere no máximo {GeradorFaixasVagas.LimitePorLote} vagas por lote.",
+        _ => "O código gerado não é válido."
+    };
 
     private static VagaResumo Mapear(Vaga vaga, string situacao) =>
         new(vaga.Id, vaga.Codigo, situacao, Convert.ToBase64String(vaga.RowVersion));

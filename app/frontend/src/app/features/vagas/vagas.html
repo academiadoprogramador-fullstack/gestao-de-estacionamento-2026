@@ -4,10 +4,17 @@
     olho="Preparação"
     [contexto]="'Atualização automática a cada ' + intervaloSegundos + ' segundos.'"
   >
-    <app-ajuda-contextual rotulo="Como funciona a consulta de vagas" titulo="Consulta de vagas" ajuda>
+    <app-ajuda-contextual
+      rotulo="Como funciona a consulta de vagas"
+      titulo="Consulta de vagas"
+      ajuda
+    >
       <ul>
-        <li>A lista é compartilhada pelos três perfis.</li>
-        <li>A disponibilidade é informativa e não reserva a vaga; o servidor decide no check-in.</li>
+        <li>A grade é compartilhada pelos três perfis.</li>
+        <li>
+          A disponibilidade é informativa e não reserva a vaga; o servidor decide no check-in.
+        </li>
+        <li>Passe o mouse ou use Tab para ver os detalhes; clique para abrir o painel.</li>
         <li>Em caso de falha, filtros e página atuais são mantidos.</li>
       </ul>
     </app-ajuda-contextual>
@@ -17,12 +24,7 @@
       [disabled]="atualizando()"
       class="botao botao-secundario"
     >
-      <svg
-        lucideRefreshCw
-        class="h-4 w-4"
-        [class.girando]="atualizando()"
-        aria-hidden="true"
-      ></svg>
+      <svg lucideRefreshCw class="h-4 w-4" [class.girando]="atualizando()" aria-hidden="true"></svg>
       Atualizar
     </button>
   </app-cabecalho-pagina>
@@ -93,7 +95,11 @@
             role="alert"
             class="alerta alerta-perigo mb-3 focus:outline-none"
           >
-            <svg lucideCircleAlert class="icone-perigo mt-0.5 h-4 w-4 shrink-0" aria-hidden="true"></svg>
+            <svg
+              lucideCircleAlert
+              class="icone-perigo mt-0.5 h-4 w-4 shrink-0"
+              aria-hidden="true"
+            ></svg>
             <div>
               Corrija os campos destacados antes de cadastrar.
               @if (formulario.codigo().invalid()) {
@@ -144,12 +150,68 @@
     </app-alerta>
   }
 
-  <section class="cartao" aria-labelledby="titulo-lista">
+  <section class="cartao" aria-labelledby="titulo-vagas">
     <div class="cartao-cabecalho">
       <div>
-        <h2 id="titulo-lista">Lista de vagas</h2>
-        <p>{{ total() }} vaga(s) encontrada(s).</p>
+        <h2 id="titulo-vagas">Vagas da unidade</h2>
+        <p class="resumo-vagas" aria-live="polite">
+          <strong>{{ itens().length }}</strong> vaga(s) nesta página ·
+          <strong>{{ livres() }} livres</strong> · {{ ocupadas() }} ocupada(s)
+        </p>
+        <p class="legenda-vagas" aria-label="Legenda de situação">
+          <span><span class="amostra-vaga amostra-vaga-livre" aria-hidden="true"></span>Livre</span>
+          <span
+            ><span class="amostra-vaga amostra-vaga-ocupada" aria-hidden="true"></span>Ocupada</span
+          >
+        </p>
       </div>
+      <span class="badge badge-info">Página {{ pagina() }} de {{ totalPaginas() }}</span>
+    </div>
+
+    <div class="barra-layout">
+      <div class="controles-layout">
+        <div class="controle">
+          <span id="rotulo-visualizacao">Visualização</span>
+          <div class="segmentado" role="group" aria-labelledby="rotulo-visualizacao">
+            <button
+              type="button"
+              [attr.aria-pressed]="visualizacao() === 'grade'"
+              (click)="definirVisualizacao('grade')"
+            >
+              Grade
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="visualizacao() === 'lista'"
+              (click)="definirVisualizacao('lista')"
+            >
+              Lista
+            </button>
+          </div>
+        </div>
+
+        <div class="controle">
+          <label for="tamanho-vagas">Tamanho</label>
+          <select
+            id="tamanho-vagas"
+            [value]="tamanho()"
+            (change)="definirTamanho($any($event.target).value)"
+          >
+            <option value="pequeno">Pequeno</option>
+            <option value="medio">Médio</option>
+            <option value="grande">Grande</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="interruptor">
+        <input
+          type="checkbox"
+          [checked]="agruparPorSetor()"
+          (change)="definirAgrupamento($any($event.target).checked)"
+        />
+        Agrupar por setor
+      </label>
     </div>
 
     @if (carregandoInicial()) {
@@ -157,21 +219,72 @@
         <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>
         Carregando vagas…
       </p>
+      <div class="esqueleto-vagas" aria-hidden="true">
+        @for (item of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track item) {
+          <div></div>
+        }
+      </div>
     } @else if (itens().length === 0) {
       <app-estado-vazio
         titulo="Nenhuma vaga corresponde aos filtros"
         descricao="Altere o código ou a situação e tente novamente."
-      />
+      >
+        <button
+          type="button"
+          class="botao botao-secundario botao-pequeno"
+          (click)="limparFiltros()"
+        >
+          Limpar filtros
+        </button>
+      </app-estado-vazio>
+    } @else if (visualizacao() === 'grade') {
+      <div class="cartao-corpo">
+        @for (grupo of grupos(); track grupo.id) {
+          <section class="grupo-vagas" [attr.aria-labelledby]="idGrupo(grupo.nome)">
+            <div class="grupo-cabecalho">
+              <h2 [id]="idGrupo(grupo.nome)">{{ grupo.rotulo }}</h2>
+              <span>
+                {{ grupo.itens.length }} vaga(s) · {{ ocupadasNoGrupo(grupo) }} ocupada(s)
+              </span>
+            </div>
+            <div class="grade-vagas" [attr.data-tamanho]="tamanho()">
+              @for (vaga of grupo.itens; track vaga.id) {
+                <button
+                  type="button"
+                  class="vaga-tile"
+                  [class.vaga-livre]="vaga.situacao === 'livre'"
+                  [class.vaga-ocupada]="vaga.situacao === 'ocupada'"
+                  [attr.aria-label]="rotuloVaga(vaga)"
+                  [attr.data-vaga]="vaga.codigo"
+                  aria-haspopup="dialog"
+                  (mouseenter)="mostrarFlutuante(vaga, $event)"
+                  (mouseleave)="esconderFlutuante()"
+                  (focus)="mostrarFlutuante(vaga, $event)"
+                  (blur)="esconderFlutuante()"
+                  (keydown.escape)="esconderFlutuante()"
+                  (click)="abrirPainel(vaga, $event)"
+                >
+                  {{ vaga.codigo }}
+                </button>
+              }
+            </div>
+          </section>
+        }
+      </div>
     } @else {
       <div class="tabela-rolagem">
         <table>
           <caption class="sr-only">
-            Vagas cadastradas com código e situação derivada da ocupação
+            Vagas cadastradas com código, situação e ocupação operacional
           </caption>
           <thead>
             <tr>
               <th scope="col">Código</th>
               <th scope="col">Situação</th>
+              <th scope="col">Veículo</th>
+              <th scope="col">Atendimento</th>
+              <th scope="col">Entrada</th>
+              <th scope="col"><span class="sr-only">Detalhe</span></th>
             </tr>
           </thead>
           <tbody>
@@ -184,37 +297,181 @@
                     [class.badge-sucesso]="vaga.situacao === 'livre'"
                     [class.badge-atencao]="vaga.situacao === 'ocupada'"
                   >
-                    {{ vaga.situacao }}
+                    {{ vaga.situacao === 'livre' ? 'Livre' : 'Ocupada' }}
                   </span>
+                </td>
+                <td>
+                  @if (vaga.situacao === 'ocupada') {
+                    {{ vaga.placa || '—' }} · {{ vaga.modelo || '—' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="mono">{{ vaga.atendimentoIdentificador || '—' }}</td>
+                <td>{{ vaga.entradaUtc ? formatarDataHora(vaga.entradaUtc) : '—' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="botao botao-texto botao-pequeno"
+                    [attr.aria-label]="'Detalhes da vaga ' + vaga.codigo"
+                    (click)="abrirPainel(vaga, $event)"
+                  >
+                    Detalhes
+                  </button>
                 </td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-
-      <nav
-        class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--borda)] px-4 py-3 text-sm"
-        aria-label="Paginação de vagas"
-      >
-        <button
-          type="button"
-          (click)="irParaPagina(pagina() - 1)"
-          [disabled]="pagina() <= 1"
-          class="botao botao-secundario botao-pequeno"
-        >
-          Anterior
-        </button>
-        <span>Página {{ pagina() }} de {{ totalPaginas() }} · {{ total() }} vaga(s)</span>
-        <button
-          type="button"
-          (click)="irParaPagina(pagina() + 1)"
-          [disabled]="pagina() >= totalPaginas()"
-          class="botao botao-secundario botao-pequeno"
-        >
-          Próxima
-        </button>
-      </nav>
     }
+
+    <nav
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--borda)] px-4 py-3 text-sm"
+      aria-label="Paginação de vagas"
+    >
+      <button
+        type="button"
+        (click)="irParaPagina(pagina() - 1)"
+        [disabled]="pagina() <= 1"
+        class="botao botao-secundario botao-pequeno"
+      >
+        Anterior
+      </button>
+      <span>Página {{ pagina() }} de {{ totalPaginas() }} · {{ total() }} vaga(s)</span>
+      <button
+        type="button"
+        (click)="irParaPagina(pagina() + 1)"
+        [disabled]="pagina() >= totalPaginas()"
+        class="botao botao-secundario botao-pequeno"
+      >
+        Próxima
+      </button>
+    </nav>
   </section>
 </main>
+
+@if (vagaFlutuante(); as vaga) {
+  <div
+    class="detalhe-flutuante"
+    role="tooltip"
+    [style.left.px]="posicaoFlutuante().esquerda"
+    [style.top.px]="posicaoFlutuante().topo"
+  >
+    <strong>Vaga {{ vaga.codigo }} · {{ vaga.situacao === 'livre' ? 'Livre' : 'Ocupada' }}</strong>
+    @if (vaga.situacao === 'livre') {
+      <p>Disponível. A disponibilidade não reserva a vaga.</p>
+    } @else {
+      <dl>
+        <dt>Placa</dt>
+        <dd class="mono">{{ vaga.placa || '—' }}</dd>
+        <dt>Modelo</dt>
+        <dd>{{ vaga.modelo || '—' }}</dd>
+        <dt>Entrada</dt>
+        <dd>{{ vaga.entradaUtc ? formatarDataHora(vaga.entradaUtc) : '—' }}</dd>
+        <dt>Atendimento</dt>
+        <dd class="mono">{{ vaga.atendimentoIdentificador || '—' }}</dd>
+      </dl>
+    }
+    <p>Clique para abrir o detalhe da vaga.</p>
+  </div>
+}
+
+@if (vagaSelecionada(); as vaga) {
+  <div class="painel-fundo" (click)="fecharPainel()"></div>
+  <aside
+    class="painel-vaga"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="painel-titulo-vaga"
+    (keydown)="tratarTeclaPainel($event)"
+  >
+    <header class="painel-cabecalho">
+      <div>
+        <h2 id="painel-titulo-vaga">Vaga {{ vaga.codigo }}</h2>
+        <p>
+          {{ vaga.situacao === 'livre' ? 'Livre' : 'Ocupada' }} ·
+          {{ vagaSaiuDoFiltro() ? 'fora do filtro atual' : 'atualizada agora' }}
+        </p>
+      </div>
+      <button
+        #botaoFecharPainel
+        type="button"
+        class="botao-fechar"
+        aria-label="Fechar detalhe da vaga"
+        (click)="fecharPainel()"
+      >
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="painel-corpo">
+      <div class="flex items-center gap-2 mb-4">
+        <span
+          class="badge"
+          [class.badge-sucesso]="vaga.situacao === 'livre'"
+          [class.badge-atencao]="vaga.situacao === 'ocupada'"
+        >
+          {{ vaga.situacao === 'livre' ? 'Livre' : 'Ocupada' }}
+        </span>
+        <span class="mono text-[var(--texto-suave)] text-xs">{{ vaga.codigo }}</span>
+      </div>
+
+      @if (vaga.situacao === 'ocupada') {
+        <dl>
+          <div class="metrica">
+            <dt>Identificador</dt>
+            <dd class="mono">{{ vaga.atendimentoIdentificador || '—' }}</dd>
+          </div>
+          <div class="metrica">
+            <dt>Placa</dt>
+            <dd class="mono">{{ vaga.placa || '—' }}</dd>
+          </div>
+          <div class="metrica">
+            <dt>Modelo</dt>
+            <dd>{{ vaga.modelo || '—' }}</dd>
+          </div>
+          <div class="metrica">
+            <dt>Entrada</dt>
+            <dd>{{ vaga.entradaUtc ? formatarDataHora(vaga.entradaUtc) : '—' }}</dd>
+          </div>
+        </dl>
+
+        @if (vaga.atendimentoIdentificador) {
+          <div class="painel-acoes">
+            <button type="button" class="botao botao-primario" (click)="abrirAtendimento(vaga)">
+              Abrir atendimento
+            </button>
+          </div>
+        }
+      }
+
+      <p class="nota-painel">
+        @if (vaga.situacao === 'livre') {
+          A vaga está livre. A disponibilidade é informativa: a atribuição definitiva acontece na
+          transação do check-in.
+        } @else {
+          A consulta da vaga não expõe documento, vistoria ou valores. Para esses dados, abra o
+          atendimento e use a leitura explícita permitida ao seu perfil.
+        }
+      </p>
+
+      @if (vagaSaiuDoFiltro()) {
+        <p class="nota-painel" role="status">
+          Esta vaga saiu do filtro atual durante a atualização. Feche o painel para escolher outra
+          vaga da grade.
+        </p>
+      }
+    </div>
+  </aside>
+}

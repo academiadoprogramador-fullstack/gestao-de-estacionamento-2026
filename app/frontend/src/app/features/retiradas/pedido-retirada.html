@@ -71,7 +71,7 @@
                     [attr.placeholder]="criterio() === 'plate' ? 'ABC1D23' : 'AT-2026-000001'"
                   />
                 </div>
-                <div class="flex items-end">
+                <div class="campo-acao">
                   <button type="submit" [disabled]="buscandoAtendimentos()" class="botao botao-primario">
                     <svg lucideSearch class="h-4 w-4" aria-hidden="true"></svg>
                     Buscar
@@ -235,7 +235,7 @@
                     </label>
                     <p id="dica-presenca" class="mt-1 text-xs text-[var(--texto-suave)]">A conferência é humana, feita contra nome e número registrados na entrada.</p>
 
-                    <div class="mt-3 flex flex-wrap items-end gap-2">
+                    <div class="campo-acao mt-3">
                       <div class="campo min-w-60 flex-1">
                         <label for="documento-registrado">Documento registrado</label>
                         <input id="documento-registrado" type="text" readonly value="Leitura explícita e auditada" />

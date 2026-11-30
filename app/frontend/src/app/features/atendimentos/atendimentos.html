@@ -61,7 +61,7 @@
             [attr.placeholder]="tipoBusca() === 'placa' ? 'ABC1D23' : 'AT-2026-000001'"
           />
         </div>
-        <div class="flex items-end gap-2">
+        <div class="campo-acao">
           <button type="submit" [disabled]="buscando()" class="botao botao-primario">
             @if (buscando()) {
               <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>

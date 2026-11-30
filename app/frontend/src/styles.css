@@ -336,6 +336,18 @@
     align-items: start;
   }
 
+  .campo-acao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    align-self: end;
+    gap: 8px;
+  }
+
+  .campo-acao .botao {
+    min-height: 42px;
+  }
+
   .obrigatorio {
     color: var(--perigo);
   }

@@ -67,7 +67,7 @@
         </select>
       </div>
 
-      <div class="flex flex-wrap items-end gap-2">
+      <div class="campo-acao">
         <button type="submit" class="botao botao-primario">Aplicar</button>
         <button type="button" (click)="limparFiltros()" class="botao botao-secundario">
           Limpar
@@ -125,7 +125,7 @@
             }
           </div>
 
-          <div class="flex items-end">
+          <div class="campo-acao">
             <button type="submit" [disabled]="salvando()" class="botao botao-primario">
               @if (salvando()) {
                 <svg lucideLoaderCircle class="girando h-4 w-4" aria-hidden="true"></svg>

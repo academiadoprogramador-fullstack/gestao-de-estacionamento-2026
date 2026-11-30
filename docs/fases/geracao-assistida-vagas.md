@@ -55,7 +55,7 @@ As capturas usam somente dados sintéticos e desativam temporariamente `position
 
 ## Paridade com o protótipo
 
-Protótipo de referência: `openspec/changes/geracao-assistida-vagas/prototypes/geracao-lote-vagas.html`.
+Protótipo de referência: `openspec/changes/archive/2026-11-30-geracao-assistida-vagas/prototypes/geracao-lote-vagas.html`.
 
 - Cenários representados e implementados: faixa válida com prévia, sem prefixo, faixa/limite inválidos, prefixo inválido, conflito bloqueando o lote, ignorar existentes, todas existentes, erro de rede, perfil Caixa, teclado, 320 px e temas.
 - A aplicação usa Tailwind 4 e os tokens/classes de `styles.css`; o protótipo usa CSS inline com os mesmos tokens. A divergência é de camada de estilo, não de hierarquia, estados ou comportamento.

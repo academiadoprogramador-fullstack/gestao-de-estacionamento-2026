@@ -204,7 +204,61 @@ URL da API, origens permitidas, moeda/fuso, limites de upload, emissor/audiênci
 
 **Atenção ao Compose:** ele não lê User Secrets automaticamente. Forneça ao processo Compose somente os valores de que ele precisa, sem copiar todo o perfil de segredos para o container. Não versione `.env` com credenciais, certificados privados ou `secrets.json`; não publique dumps de configuração ou segredos em logs.
 
-Na publicação, forneça segredos por **variáveis de ambiente/App Settings do App Service**, sem dependência obrigatória de Key Vault. O acesso ao Azure SQL usa autenticação SQL com login dedicado de runtime; a senha fica em App Settings e a credencial de migração fica em um secret separado no GitHub. Nunca use `sa` no runtime. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
+Na publicação, o workflow consolidado aplica os **App Settings do App Service** lendo secrets/variáveis do GitHub; não configure esses valores manualmente no portal. O acesso ao Azure SQL usa autenticação SQL com login dedicado de runtime; a senha de runtime fica em secret do GitHub e é aplicada a `ConnectionStrings__Estacionamento`, enquanto a credencial de migração fica em secret separado e é usada somente no job de migração. Nunca use `sa` no runtime. O workflow deve falhar antes do deploy se um secret obrigatório faltar. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
+
+### Publicação — secrets e App Settings
+
+Os nomes abaixo são sugestões; mantenha os nomes reais gerados pelo Azure quando o workflow consolidado os reutilizar. Nunca coloque valores reais nesta documentação.
+
+**Secrets manuais do GitHub**
+
+| Secret | App Setting aplicado | Finalidade |
+| --- | --- | --- |
+| `AZURE_SQL_RUNTIME_CONNECTION_STRING` | `ConnectionStrings__Estacionamento` | Conexão SQL do runtime com login/senha dedicados. |
+| `AZURE_SQL_MIGRATION_CONNECTION_STRING` | — (usado apenas no job de migração) | Conexão SQL com login de migração e permissões de DDL. |
+| `AUTENTICACAO_JWT_CHAVE_V1` | `Autenticacao__Jwt__Chaves__v1` | Chave JWT HS256 em Base64, exatamente 32 bytes. |
+| `PROTECAO_DADOS_CHAVE_V1` | `ProtecaoDados__Chaves__v1` | Chave AES-256-GCM em Base64, exatamente 32 bytes, diferente da JWT. |
+| `R2_ACCESS_KEY_ID` | `ArmazenamentoFotos__R2__AccessKeyId` | Access Key ID do token R2 privado. |
+| `R2_SECRET_ACCESS_KEY` | `ArmazenamentoFotos__R2__SecretAccessKey` | Secret Access Key do token R2 privado. |
+
+**Variáveis não secretas do GitHub**
+
+| Variável | Uso |
+| --- | --- |
+| `AZURE_RESOURCE_GROUP` | Resource group do App Service. |
+| `AZURE_WEBAPP_NAME` | Nome do App Service. |
+| `AZURE_SWA_NAME` | Nome do Static Web App, quando usado pelo workflow. |
+| `AZURE_SQL_SERVER_NAME` | Servidor SQL, quando usado pelo workflow. |
+| `AZURE_SQL_DATABASE_NAME` | Banco `Estacionamento`. |
+| `SWA_ORIGIN` | Origem exata do SWA para CORS. |
+| `API_BASE_URL` | URL HTTPS da API para build/smoke da SPA. |
+| `R2_ENDPOINT` | Endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`. |
+| `R2_BUCKET` | Bucket `gestao-de-estacionamento-prod`. |
+
+**Gerado automaticamente pelo Azure — apenas conferir**
+
+| Item | Origem | Ação |
+| --- | --- | --- |
+| Workflow/credencial do App Service | Deployment Center do App Service | Verificar se gerou OIDC (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) ou publish profile; preservar o nome gerado. |
+| Workflow/token do SWA | Deployment Center do Static Web App | Verificar o token gerado (`AZURE_STATIC_WEB_APPS_API_TOKEN` ou nome equivalente). |
+| Federação OIDC | Portal Azure, quando aplicável | Reutilizar a configuração gerada; não criar uma app registration paralela. |
+
+**App Settings não secretos aplicados pelo workflow**
+
+| App Setting | Valor/Fonte |
+| --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `AllowedHosts` | Host do App Service |
+| `Cors__OrigensPermitidas__0` | Origem exata do SWA |
+| `Autenticacao__Jwt__Emissor` / `Audiencia` / `VersaoAtiva` | Emissor, audiência e `v1` |
+| `Autenticacao__Jwt__DuracaoAcessoMinutos` / `DuracaoSessaoHoras` / `ToleranciaRelogioSegundos` / `RotacaoChaveDias` | `15` / `8` / `30` / `90` |
+| `ProtecaoDados__VersaoAtiva` | `v1` |
+| `ArmazenamentoFotos__Habilitado` / `R2__Endpoint` / `R2__RegiaoAssinatura` / `R2__Bucket` | `true` / endpoint / `auto` / bucket |
+| `ConfiguracaoRegional__Cultura` / `FusoHorario` / `Moeda` | `pt-BR` / `America/Sao_Paulo` / `BRL` |
+| `Operacao__IntervaloPollingSegundos` | `30` |
+| `Autenticacao__LimiteTentativasLoginPorMinuto` | `5` |
+
+Os limites e o orçamento de fotos podem permanecer em `appsettings.Production.json`. Não configure `ContasSinteticas` em produção; o administrador inicial é procedimento único e auditado. Para aplicar os App Settings via `az`, o workflow precisa de autenticação Azure suficiente (preferencialmente OIDC); se o portal gerar apenas publish profile, será necessário complementar com OIDC/credencial e registrar a limitação. Evite `set -x`, valores inline e dumps de configuração; use arquivo temporário com permissão restrita e remova-o ao final. A rotação de um secret exige atualizar o GitHub e reexecutar o workflow, pois o App Setting só muda no próximo deploy.
 
 ### Comandos de desenvolvimento
 

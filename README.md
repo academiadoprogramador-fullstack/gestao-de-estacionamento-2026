@@ -8,7 +8,7 @@ Uma plataforma para organizar o atendimento de estacionamentos e serviços de va
 
 Tickets perdidos, dificuldade para localizar veículos, cobrança manual e falta de registros das vistorias podem causar demora e divergências. O sistema reúne essas informações em um só lugar, com responsabilidades claras para a equipe e acompanhamento de cada atendimento.
 
-O sistema atende **uma unidade** de estacionamento. A publicação acadêmica utiliza serviços gratuitos, sujeitos a cotas e possíveis interrupções, sem garantia de disponibilidade contínua.
+O sistema atende **uma unidade** de estacionamento. A publicação acadêmica, quando realizada, utilizará serviços gratuitos, sujeitos a cotas e possíveis interrupções, sem garantia de disponibilidade contínua.
 
 ## Funcionalidades
 
@@ -22,14 +22,14 @@ O sistema atende **uma unidade** de estacionamento. A publicação acadêmica ut
 | **Pagamentos e ajustes** | Registrar pagamentos integrais em dinheiro, cartão ou Pix; acompanhar saldos e permitir descontos/estornos justificados por administrador. |
 | **Vistoria e entrega** | Registrar observações de saída, verificar as condições para entrega e liberar a vaga uma única vez, preservando o histórico. |
 | **Fotos das vistorias** | Acrescentar fotos opcionais de entrada e saída, mantendo o texto obrigatório e o acesso privado. |
-| **Gestão e relatórios** | Consultar recebimentos, cobranças, pendências, atendimentos e ocupação por dia, semana e mês. |
+| **Relatórios gerenciais (P1)** | Planejados no backlog P1, sem fase definida: consultar recebimentos, cobranças, pendências, atendimentos e ocupação por dia, semana e mês. |
 | **Equipe e histórico** | Administrar acessos por função e acompanhar quem registrou cada ação relevante. |
 
 ### Perfis de acesso
 
 - **Manobrista:** consulta veículos, vagas e fila, registra início da busca e vistoria de saída; não acessa dados financeiros ou documento completo.
 - **Caixa/atendente:** registra entradas, pedidos, pagamentos e entregas, conforme as regras do atendimento.
-- **Administrador:** gerencia equipe, vagas e tarifas, acompanha relatórios e registra ajustes e exceções justificadas.
+- **Administrador:** gerencia equipe, vagas e tarifas, registra ajustes e exceções justificadas e responde pela configuração da unidade.
 
 ### Regras de uso
 
@@ -71,10 +71,9 @@ Use **User Secrets do .NET em Development** para os segredos do backend e **`app
 | **Conexão e credencial do banco local da API** | Backend em Development | Acessar somente o catálogo de desenvolvimento e aplicar suas migrations pendentes. Em Development, usar a conta administrativa local `sa` em User Secrets para que a migration crie o catálogo; nunca reutilizar essa credencial em Testing/Production. |
 | **E-mails e senhas das contas sintéticas** | Inicialização local em Development | Configurar todas as contas dos três perfis em User Secrets. Não use credenciais padrão publicadas ou compartilhadas; não coloque `ContasSinteticas` em `appsettings.Development.json`. |
 | **Chaves simétricas JWT HS256** | Autenticação | Assinar e validar tokens com chave aleatória de 32 bytes por versão. Manter uma ativa para emissão e anteriores apenas durante a validade dos tokens correspondentes, sem RSA ou certificado. Nunca entregar essas chaves ao frontend. |
-| **Chaves AES-256 versionadas** | Cifragem de campos no backend e recuperação | Cifrar documento, textos de vistoria e justificativas com AES-GCM. Manter uma chave ativa para escrita e as anteriores para leitura enquanto dados ou backups dependerem delas, sem certificado PFX ou key ring de Data Protection. |
+| **Chaves AES-256 versionadas** | Cifragem de campos no backend e recuperação | Cifrar documento, textos de vistoria e justificativas com AES-GCM. Manter uma chave ativa para escrita e as anteriores para leitura enquanto houver dados cifrados dependentes delas, sem certificado PFX ou key ring de Data Protection. |
 | **Access Key ID e Secret Access Key do R2** | Armazenamento de fotos | Acessar somente o bucket privado autorizado para o ambiente. Separe as credenciais de testes e publicação. |
 | **Credenciais próprias de testes** | Integração/E2E | Preparar bancos e dados sintéticos isolados, sem reutilizar o banco Development nem carregar User Secrets pessoais em Testing. |
-| **Chave ou senha de cifragem dos backups** | Rotina de cópias e exercícios de recuperação | Proteger as cópias locais de SQL, imagens e chaves; guardar o segredo de recuperação separadamente. |
 
 Forneça valores próprios para cada ambiente. A tabela descreve os segredos necessários, sem divulgar credenciais ou valores de exemplo reutilizáveis.
 
@@ -195,17 +194,17 @@ Este é um exemplo de **configuração não secreta**, com nomes destinados a co
 
 Configure `Autenticacao:Jwt:VersaoAtiva` com o identificador da chave de emissão, por exemplo `v1`, em `appsettings*.json`; esse identificador não é segredo. Os valores de `Autenticacao:Jwt:Chaves:<versao>` ficam somente na configuração externa sensível. A assinatura é HS256; a mesma chave secreta permite emitir e validar, por isso não existe chave pública para distribuição. Na rotação de 90 dias, preserve as anteriores para validação até expirar o último token correspondente mais a tolerância de 30 segundos.
 
-Configure `ProtecaoDados:VersaoAtiva` com o identificador da chave de escrita, por exemplo `v1`, em `appsettings*.json`; esse identificador não é segredo. Os valores de `ProtecaoDados:Chaves:<versao>` ficam somente na configuração externa sensível. Na rotação, acrescente uma nova chave/versão, preserve as anteriores e não reutilize identificadores com outro material. As chaves AES são exclusivas por ambiente e finalidade, sem reutilização da chave JWT ou dos backups.
+Configure `ProtecaoDados:VersaoAtiva` com o identificador da chave de escrita, por exemplo `v1`, em `appsettings*.json`; esse identificador não é segredo. Os valores de `ProtecaoDados:Chaves:<versao>` ficam somente na configuração externa sensível. Na rotação, acrescente uma nova chave/versão, preserve as anteriores e não reutilize identificadores com outro material. As chaves AES são exclusivas por ambiente e finalidade, sem reutilização da chave JWT ou de outros segredos.
 
 A repetição segura dos comandos usa **SHA-256 do conteúdo canônico versionado**, sem segredo HMAC de idempotência e sem guardar o corpo da requisição. Isso não remove o HMAC-SHA-256 usado internamente pelo JWT HS256, cuja chave é independente. Autorização, transações e regras de replay continuam obrigatórias. Hash não anonimiza conteúdo previsível nem o protege contra descoberta por tentativa; esse risco é aceito apenas no escopo sintético.
 
-Forneça `MSSQL_SA_PASSWORD` ao processo Compose e, em `Development`, use a mesma senha na conexão administrativa da API mantida em User Secrets; não reutilize essa credencial em `Testing` ou `Production`. Credenciais de Testing pertencem ao processo de testes; a chave/senha dos backups fica protegida separadamente do backend.
+Forneça `MSSQL_SA_PASSWORD` ao processo Compose e, em `Development`, use a mesma senha na conexão administrativa da API mantida em User Secrets; não reutilize essa credencial em `Testing` ou `Production`. Credenciais de Testing pertencem ao processo de testes. As chaves AES/JWT ficam em configuração externa e não são cobertas pelo backup automático do Azure SQL.
 
 URL da API, origens permitidas, moeda/fuso, limites de upload, emissor/audiência JWT e identificação do bucket/endpoint R2 são configurações, não senhas. Nunca incluir chaves AES/JWT ou credenciais SQL/R2 no frontend.
 
 **Atenção ao Compose:** ele não lê User Secrets automaticamente. Forneça ao processo Compose somente os valores de que ele precisa, sem copiar todo o perfil de segredos para o container. Não versione `.env` com credenciais, certificados privados ou `secrets.json`; não publique dumps de configuração ou segredos em logs.
 
-Na publicação, forneça segredos por **variáveis de ambiente/App Settings do App Service**, sem dependência obrigatória de Key Vault. O acesso ao Azure SQL utiliza identidade gerenciada, sem senha do banco no cliente.
+Na publicação, forneça segredos por **variáveis de ambiente/App Settings do App Service**, sem dependência obrigatória de Key Vault. O acesso ao Azure SQL utiliza identidade gerenciada, sem senha do banco no cliente. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
 
 ### Comandos de desenvolvimento
 
@@ -232,7 +231,7 @@ COMPOSE_PROJECT_NAME=gestao-estacionamento-test SQL_PORT=14330 \
 
 **2. Preencher os User Secrets do backend**
 
-Crie `~/.microsoft/usersecrets/gestao-estacionamento-api-development/secrets.json` com permissão `600` e a estrutura abaixo. Este arquivo fica fora do repositório; User Secrets **não é cofre cifrado**. Gere cada chave com `openssl rand -base64 32` (32 bytes aleatórios antes do Base64) e não reutilize material entre JWT, AES ou backups.
+Crie `~/.microsoft/usersecrets/gestao-estacionamento-api-development/secrets.json` com permissão `600` e a estrutura abaixo. Este arquivo fica fora do repositório; User Secrets **não é cofre cifrado**. Gere cada chave com `openssl rand -base64 32` (32 bytes aleatórios antes do Base64) e não reutilize material entre JWT e AES.
 
 ```json
 {
@@ -327,7 +326,7 @@ Os testes de integração criam catálogos `EstacionamentoTeste_*` e os removem 
 ### Fluxo de execução
 
 1. Prepare as dependências, parâmetros não sensíveis, User Secrets e credenciais locais.
-2. Inicie somente o SQL Server pelo Compose, aguarde a verificação de saúde e prepare o catálogo/usuário dedicado.
+2. Inicie somente o SQL Server pelo Compose e aguarde a verificação de saúde; o catálogo e o esquema serão criados pela API no passo seguinte.
 3. Inicie o backend no host em **Development**. Após validar a configuração de User Secrets, a inicialização aplica automaticamente as **migrations pendentes** e, **imediatamente após o sucesso delas**, provisiona somente as contas sintéticas ausentes. A API começa a aceitar requisições apenas após o provisionamento bem-sucedido.
 4. Inicie o Angular no host e acesse a interface pelo navegador.
 5. Execute integração/E2E em instância e catálogos de teste separados, sem tocar nos dados de desenvolvimento.
@@ -335,17 +334,6 @@ Os testes de integração criam catálogos `EstacionamentoTeste_*` e os removem 
 Falhas de banco, configuração, migration ou provisionamento interrompem a inicialização da API. Reinícios preservam o esquema e não duplicam nem atualizam e-mail, senha, perfis ou estado das contas existentes. Fora de Development, execute migrations pelas fixtures de teste ou pelo procedimento controlado de publicação; o startup não provisiona contas.
 
 Pare a infraestrutura preservando seus volumes. Não remova dados para resolver erros de senha ou migration; a limpeza do ambiente de desenvolvimento exige ação explícita.
-
-### Fase 3 — retirada e caixa
-
-A Fase 3 acrescenta `/withdrawals` (fila, três perfis), `/withdrawals/new` (Caixa/Administrador, com lista de atendimentos em aberto) e `/cashier/:attendanceId` (Caixa/Administrador). O polling da fila usa **30 s** por padrão, configurável em `intervaloPollingRetiradasSegundos` de `app/frontend/src/environments/environment.ts`; a API mantém a paginação padrão de 20 e máxima de 100.
-
-A tela de atendimentos e a tela de pedido listam os atendimentos ainda em aberto com situação da retirada, sem exigir identificador; `GET /api/v1/attendances?status=aberto&page=&pageSize=` entrega essa projeção aos três perfis, e a busca exata por placa/identificador continua como filtro opcional.
-
-- O pedido exige titular presente, conferência aprovada/divergente e `Idempotency-Key`; não há rota de entrega, vistoria de saída, consumo de autorização ou liberação de vaga nesta fase.
-- O caixa aceita acerto integral em dinheiro, cartão ou Pix; desconto e estorno são exclusivos do Administrador e exigem justificativa cifrada, lida somente por endpoint explícito e auditado.
-- O detalhe e o histórico do atendimento incluem a retirada, mas o Manobrista continua sem finanças, conferência, autorizações, justificativas, documento completo ou vistoria.
-- A migração `20261119160017_Fase3RetiradaCaixa` é aditiva e não altera dados das fases anteriores. Limitações e evidências estão em [Fase 3 — retirada e caixa](docs/fases/fase-3.md).
 
 ### Aparência e temas
 
@@ -372,6 +360,13 @@ A suíte E2E completa com API real e credenciais sintéticas, o contrato R2 e a 
 - [Fase 1 — fundação e infraestrutura local](docs/fases/fase-1.md): implementação, bootstrap, autenticação, sessão, evidências e limitações.
 - [Fase 2 — preparação e entrada](docs/fases/fase-2.md): escopo, endpoints, verificações, acessibilidade e limitações.
 - [Fase 3 — retirada e caixa](docs/fases/fase-3.md): pedido, fila, cobrança, autorizações, verificações e limitações.
+- [Fase 4 — entrega e liberação de vaga](docs/fases/fase-4.md): vistoria de saída, entrega, liberação, verificações e limitações.
+- [Fase 5 — fotos de vistoria](docs/fases/fase-5.md): R2 privado, processamento de imagens, retenção, verificações e limitações.
+- [Refinamento visual e de linguagem](docs/fases/refino-visual-frontend.md): tokens, temas, componentes, tooltips e evidências.
+- [Visualização interativa das vagas](docs/fases/visualizacao-interativa-vagas.md): grade, detalhe, painel, preferência local e seleção no check-in.
+- [Vistorias visíveis no check-in e na retirada](docs/fases/vistorias-visiveis-checkin-retirada.md): leitura das vistorias e das fotos no detalhe.
+- [Geração assistida de vagas](docs/fases/geracao-assistida-vagas.md): faixa, prévia, lote, conflitos e limitações.
+- [Fase 6 — publicação única em produção](docs/fases/fase-6.md): checklist de verificações e decisões já fechadas.
 - [Entrevista de levantamento](docs/entrevista.md): contexto inicial **fictício** que motivou o projeto.
 
 ## Tecnologias

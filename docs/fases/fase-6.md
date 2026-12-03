@@ -24,7 +24,7 @@ Estas escolhas não devem ser reabertas durante a implementação; se alguma nã
 | Provisionamento | Manual no portal Azure, com App Service e SWA tendo o **deployment no GitHub configurado pelo portal**; sem Bicep, Terraform ou IaC obrigatório. |
 | Deploy | O portal gera workflows e credenciais iniciais (OIDC, publish profile ou token do SWA); o agente consolida tudo em **um único pipeline** com `push` na `main` e `workflow_dispatch`. |
 | Credenciais SQL | Login de runtime com permissões mínimas e sem DDL; login de migração separado; administrador do servidor usado apenas no provisionamento manual. |
-| Configuração | Parâmetros não sensíveis em `appsettings.Production.json` e na configuração pública da SPA; segredos SQL, R2 e chaves em App Settings e nos secrets gerados pelo Azure no GitHub. |
+| Configuração | O workflow consolidado aplica os **App Settings de produção** lendo secrets/variáveis do GitHub; valores sensíveis não são digitados manualmente no portal. Parâmetros públicos podem vir de `appsettings.Production.json` ou de variáveis do GitHub. |
 | Migração | Controlada antes do deploy da API, com o login SQL de migração; sem DDL no runtime e sem seed automático em produção. |
 | Backup | Somente o backup automático do Azure SQL, com retenção verificada; fotos no R2 e chaves AES/JWT não são cobertas. |
 | Custo | Orçamento recorrente zero; se algum recurso exigir pagamento, interromper e rever. |
@@ -45,20 +45,21 @@ As linhas abaixo são **verificações pendentes**, não decisões de escopo. Ne
 | F6-Q07 | O provisionamento inicial do administrador é único e auditado, sem reutilizar `BootstrapDesenvolvimento`, e o runtime usa login SQL sem DDL? | O bootstrap de Development não deve ser reutilizado em produção; o primeiro acesso e o privilégio do runtime precisam ser controlados. | Procedimento registrado, conta criada uma única vez, permissões do login de runtime e evidência de auditoria. | Pendente |
 | F6-Q08 | A retenção do backup automático foi verificada e as limitações de fotos/chaves estão registradas? | O backup do SQL não cobre R2 nem chaves AES/JWT; a perda é risco aceito apenas para dados sintéticos. | Retenção observada, data da verificação e limitações registradas. | Pendente |
 | F6-Q09 | CORS, `AllowedHosts` e `ForwardedHeaders` estão configurados para a origem exata do SWA e o proxy do App Service? | CORS incorreto bloqueia a SPA; headers ausentes quebram HTTPS, IP real e rate limit. | Configuração de produção registrada e preflight/origem validados. | Pendente |
-| F6-Q10 | A configuração de produção da API e da SPA existe, usa SQL auth com login dedicado e não contém segredos versionados? | Hoje não há `appsettings.Production.json` nem configuração pública de produção da SPA; a publicação depende delas. | Arquivos/configuração criados, connection string em App Settings, sem valores sensíveis versionados e build apontando para a API correta. | Pendente |
+| F6-Q10 | O workflow aplica os App Settings de produção lendo secrets/variáveis do GitHub, valida os obrigatórios e não imprime valores? | A configuração precisa ser reproduzível no deploy, sem edição manual no portal e sem segredo em log. | Etapa de App Settings no workflow, secrets mapeados, execução de teste e logs sem valores sensíveis. | Pendente |
 | F6-Q11 | Os workflows gerados pelo Azure foram consolidados em um único pipeline que executa migração antes da API, publica API e SPA na ordem correta, roda smoke e impede publicações concorrentes? | A publicação única não tem slots; workflows duplicados ou fora de ordem afetam diretamente a demonstração. | Workflow consolidado, execução de `workflow_dispatch`, smoke aprovado e ausência de workflows de deploy duplicados. | Pendente |
 | F6-Q12 | O custo recorrente zero foi verificado antes e depois do provisionamento, incluindo itens auxiliares? | Alertas de orçamento não são teto de cobrança e a oferta gratuita pode não cobrir todos os itens. | Revisão de planos, cotas, telemetria, retenção de logs, rede, backup e transferência. | Pendente |
 | F6-Q13 | A primeira jornada sintética completa foi executada após a publicação? | Smoke não prova o fluxo de negócio de ponta a ponta. | Login, check-in, pedido, pagamento, vistoria de saída, entrega, liberação de vaga e upload/leitura de foto no R2 de produção. | Pendente |
 | F6-Q14 | Logs e métricas disponíveis no App Service permanecem sem PII, tokens ou conteúdo de vistoria/foto, e não dependem de telemetria paga? | A operação precisa diagnosticar falhas sem expor dados ou criar dependência cobrada. | Amostra de logs, filtros aplicados e confirmação de ausência de App Insights/Log Analytics obrigatórios. | Pendente |
 | F6-Q15 | O cold start e a pausa/retomada do SQL foram medidos e registrados? | O comportamento gratuito inclui suspensão e latência; isso deve ser conhecido, não tratado como SLA. | Registro de medição, ambiente e limitações observadas. | Pendente |
-| F6-Q16 | As senhas SQL de runtime e migração têm permissões mínimas, armazenamento seguro e procedimento de rotação documentado? | SQL auth exige credenciais que precisam ser protegidas, separadas por finalidade e rotacionadas. | Registro dos logins/permissões, local dos segredos, rotação planejada/executada e confirmação de que não há senha em logs ou arquivos versionados. | Pendente |
+| F6-Q16 | As senhas SQL de runtime e migração têm permissões mínimas, armazenamento seguro e rotação via GitHub secret + reexecução do workflow? | SQL auth exige credenciais protegidas, separadas por finalidade e rotacionadas; o App Setting só muda no próximo deploy. | Registro dos logins/permissões, local dos segredos, rotação executada e confirmação de que o App Setting foi atualizado pelo workflow. | Pendente |
+| F6-Q17 | O workflow tem autenticação Azure suficiente para executar `az webapp config appsettings set`? Se o portal gerou apenas publish profile, a credencial complementar foi configurada e a limitação registrada? | Sem autenticação ARM, o workflow não consegue aplicar os App Settings; publish profile sozinho não resolve. | Registro do mecanismo de login, permissão de escrita no App Service e execução bem-sucedida da etapa de settings. | Pendente |
 
 ## 3. Ordem sugerida
 
 1. **Pré-provisionamento:** F6-Q01–Q05, Q12 e Q14; confirmar elegibilidade, região, runtime, origem, R2, deployment gerado, custo e logs.
-2. **Provisionamento e configuração:** criar SWA, App Service, Azure SQL e bucket R2; configurar o deployment no GitHub pelo portal, App Settings, CORS, SQL auth, `AllowedHosts` e `ForwardedHeaders` (F6-Q05, Q09–Q10).
-3. **Banco e primeiro acesso:** preparar o login SQL de migração, aplicar migrations antes do deploy e provisionar o administrador uma única vez (F6-Q06–Q07 e Q16).
-4. **Deploy e smoke:** consolidar os workflows gerados, publicar API e SPA pelo pipeline, validar saúde, preflight, `401` sem sessão, carregamento da SPA e concorrência (F6-Q11).
+2. **Provisionamento e configuração:** criar SWA, App Service, Azure SQL e bucket R2; configurar o deployment no GitHub pelo portal, SQL auth, firewall, CORS, `AllowedHosts` e `ForwardedHeaders`; criar os secrets/variáveis do GitHub (F6-Q05, Q09–Q10 e Q16–Q17).
+3. **Banco e primeiro acesso:** preparar o login SQL de migração, aplicar migrations antes do deploy e provisionar o administrador uma única vez (F6-Q06–Q07).
+4. **Deploy e smoke:** consolidar os workflows gerados, aplicar os App Settings pelo workflow, publicar API e SPA, validar saúde, preflight, `401` sem sessão, carregamento da SPA e concorrência (F6-Q10–Q11 e Q17).
 5. **Jornada e operação:** executar a jornada sintética, medir cold start/pausa, verificar backup e registrar evidências e limitações (F6-Q08, Q13 e Q15).
 
 ## 4. Critérios para iniciar a implementação
@@ -67,6 +68,7 @@ As linhas abaixo são **verificações pendentes**, não decisões de escopo. Ne
 - [ ] Elegibilidade, região, runtime e retenção de backup foram verificados na conta-alvo.
 - [ ] Não há recurso obrigatório fora da oferta gratuita nem dependência silenciosa de plano pago.
 - [ ] Existe plano registrado para configuração de produção, SQL auth com logins separados, migração controlada, bootstrap do administrador e rollback por revert.
+- [ ] O workflow consolidado consegue aplicar App Settings com autenticação Azure suficiente e lê os secrets/variáveis do GitHub.
 - [ ] Os workflows e credenciais gerados pelo portal Azure foram identificados e podem ser consolidados sem recriar OIDC/token manualmente.
 - [ ] O pipeline de CI atual está verde e o deploy será consolidado somente na Fase 6.
 - [ ] As evidências serão registradas com data, responsável, comando/cenário e resultado, sem PII ou segredos.
@@ -77,7 +79,7 @@ Preencher somente após a execução. Uma linha sem evidência não conta como v
 
 | Item | Data | Responsável | Evidência (comando, captura ou registro) | Resultado/limitação |
 | --- | --- | --- | --- | --- |
-| F6-Q01 a F6-Q16 | — | — | — | A registrar na implementação da fase. |
+| F6-Q01 a F6-Q17 | — | — | — | A registrar na implementação da fase. |
 
 ## 6. Rastreabilidade
 

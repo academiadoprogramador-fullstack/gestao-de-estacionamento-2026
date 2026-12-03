@@ -1,24 +1,27 @@
 # PRD — Plataforma de Gestão de Estacionamento e Valet
 
-**Status:** Base documental consolidada de requisitos do MVP  
-**Data:** 05/11/2026  
-**Revisão documental:** 16/11/2026  
+**Status:** Base documental consolidada de requisitos do MVP; Fases 1–5 e refinamentos pré-Fase 6 implementados localmente; Fase 6 planejada e não iniciada.
+**Data:** 05/11/2026
+**Revisão documental:** 16/11/2026
+**Revisão de alinhamento:** 03/12/2026
 **Origem:** solicitação de PRD baseada em `docs/entrevista.md`, contexto de `README.md` e esclarecimentos do solicitante nesta conversa.  
 **Escopo:** MVP de uma unidade de valet/estacionamento.
 
-**Contexto documental:** este PRD compõe a base documental do projeto, elaborada fora do fluxo de desenvolvimento. Reúne escopo, requisitos e critérios de aceite para implementação futura; não registra execução de código ou testes. A seção 12 separa decisões fechadas de verificações futuras.
+**Contexto documental:** este PRD compõe a base documental do projeto. Reúne escopo, requisitos, critérios de aceite e um resumo do estado de implementação; não substitui as evidências de execução, registradas nos documentos de fase. A seção 12 separa decisões fechadas de verificações futuras.
 
 **Natureza e responsabilidade:** base acadêmica, com Tiago Santini responsável por produto, decisões técnicas e verificação da demonstração. A publicação usará **exclusivamente dados sintéticos**, inclusive documentos, placas e fotos sem pessoas/veículos reais identificáveis. Metas de teste não representam observação de operação real. Uso real está fora deste MVP e exigirá revisão própria de negócio, privacidade e capacidade.
 
-**Planejamento da Fase 3:** desconto, estorno, acerto de saldo e exceções seguem a seção 5.4. Para este exercício, Tiago responde pelas decisões comerciais; não se presume validação por negócio/financeiro reais.
+**Planejamento e implementação da Fase 3 (19/11/2026):** desconto, estorno, acerto de saldo e exceções seguem a seção 5.4. Para este exercício, Tiago responde pelas decisões comerciais; não se presume validação por negócio/financeiro reais. Evidências e limitações estão em [Fase 3 — retirada e caixa](fases/fase-3.md).
 
-**Planejamento da Fase 4 (16/11/2026):** o recorte da entrega, da vistoria de saída, do consumo de exceções e da liberação de vaga está detalhado na seção 5.5. Ele deriva dos requisitos RF-05/09/10/11 e RNF-01–04/07 e da fronteira deixada explícita na Fase 3, sem nova regra comercial. O detalhamento documental não executa testes, entrega, liberação ou publicação.
+**Planejamento e implementação da Fase 4 (23/11/2026):** o recorte da entrega, da vistoria de saída, do consumo de exceções e da liberação de vaga está detalhado na seção 5.5. Ele deriva dos requisitos RF-05/09/10/11 e RNF-01–04/07 e da fronteira deixada explícita na Fase 3, sem nova regra comercial. Evidências e limitações estão em [Fase 4 — entrega e liberação de vaga](fases/fase-4.md).
 
-**Planejamento do refinamento visual (30/11/2026):** a seção 5.7 registra o recorte de aparência, hierarquia e linguagem que antecede a publicação da Fase 6. Ele não cria requisito funcional nem altera regras; organiza a apresentação das telas já especificadas e será verificado por testes e revisão de acessibilidade durante a implementação.
+**Implementação do refinamento visual (30/11/2026):** a seção 5.7 registra o recorte de aparência, hierarquia e linguagem que antecede a publicação da Fase 6. Ele não cria requisito funcional nem altera regras; a apresentação das telas já especificadas foi verificada por testes, com evidências e limitações em [Refinamento visual e de linguagem](fases/refino-visual-frontend.md).
 
-**Planejamento da visualização interativa das vagas (30/11/2026):** a seção 5.8 registra os retângulos compactos com detalhe sob demanda, o painel, a preferência local de layout e a seleção de vaga no check-in antes da Fase 6. O recorte é de apresentação e interação sobre RF-02/03/10 e RNF-01/04; não reserva vaga, não altera ocupação, permissões, cálculos, retenção ou publicação, e a projeção operacional adicional será verificada no contrato e nos testes durante a implementação.
+**Implementação da visualização interativa das vagas (30/11/2026):** a seção 5.8 registra os retângulos compactos com detalhe sob demanda, o painel, a preferência local de layout e a seleção de vaga no check-in antes da Fase 6. O recorte é de apresentação e interação sobre RF-02/03/10 e RNF-01/04; não reserva vaga, não altera ocupação, permissões, cálculos, retenção ou publicação. Evidências e limitações estão em [Visualização interativa das vagas](fases/visualizacao-interativa-vagas.md).
 
 **Replanejamento da Fase 6 (02/12/2026):** a seção 5.10 substitui o recorte anterior de homologação, piloto e ambiente final por **um único ambiente de produção sintético**, com Azure SQL na oferta gratuita, App Service F1, SWA Free, R2 Free e deploy automático a partir da `main`. Os relatórios RF-12 saem da Fase 6 e passam ao backlog P1 sem fase definida. O backup passa a ser somente o automático do Azure SQL; a cobertura de fotos no R2 e de chaves AES/JWT fica explicitamente fora, como risco aceito para a demonstração sintética.
+
+**Estado de implementação (03/12/2026):** as Fases 1–5 e os refinamentos pré-Fase 6 — visual, visualização interativa das vagas, vistorias visíveis e geração assistida — foram implementados e verificados localmente, com evidências e limitações nos documentos de fase. A CI existente cobre build e testes. A Fase 6, publicação única em produção, está **planejada e não iniciada**; as verificações pendentes estão em [Fase 6 — publicação única em produção](fases/fase-6.md). Nenhum recurso Azure/R2 de produção foi provisionado; não há publicação, SLA, conformidade WCAG declarada ou recuperação demonstrada.
 
 **Desenvolvimento local:** `compose.yml` na raiz deverá iniciar **somente a infraestrutura local, inicialmente SQL Server Developer**; API e Angular rodarão no host, com depuração/recarga e User Secrets. Exclusivamente em `Development`, o backend deve validar previamente a configuração, aplicar **todas as migrations versionadas pendentes automaticamente** e, **imediatamente após a aplicação bem-sucedida das migrations**, provisionar idempotentemente as três contas sintéticas dos perfis fixos; somente depois poderá aceitar requisições. E-mails e senhas de cada conta serão fornecidos por User Secrets; `appsettings.Development.json` não conterá a seção `ContasSinteticas`. A criação não poderá atualizar e-mail, senha, perfis ou estado de contas existentes. Parâmetros não sensíveis permanecem em `appsettings*.json`. Falhas de banco/configuração/migração/provisionamento impedem a inicialização. Em Testing, a preparação do banco pertence aos testes; publicação usa migração controlada e provisionamento inicial separado, sem bootstrap automático. Aceite: SQL iniciado pelo Compose e catálogo vazio recebem esquema e contas ao iniciar API; reinício não duplica nem modifica contas existentes; migration nova é aplicada antes do provisionamento; falha em qualquer etapa impede tráfego; fora de Development não há migração nem seed automático pelo backend.
 
@@ -194,6 +197,7 @@ Publicar o MVP acadêmico em **um único ambiente de produção sintético**, se
 - **Backup:** somente o backup automático do Azure SQL, com retenção verificada. Fotos no R2 e chaves AES/JWT não são cobertas; a perda desses materiais é risco aceito para a demonstração sintética e não autoriza uso com dados reais.
 - **Verificação:** smoke automatizado a cada deploy (saúde, CORS/preflight, `401` sem sessão e carregamento da SPA) e uma jornada sintética completa após a primeira publicação; medir cold start e pausa/retomada do SQL. Sem SLA, conformidade WCAG declarada ou recuperação demonstrada.
 - **Fora do escopo:** relatórios RF-12, homologação, piloto, slots, Always On, App Insights, Key Vault, domínio próprio, plano pago, backup manual de SQL/fotos/chaves e uso com dados reais.
+- **Checklist de implantação:** as verificações de elegibilidade, provisionamento, configuração, migração, deploy, smoke, backup, custo e jornada sintética estão registradas em [Fase 6 — publicação única em produção](fases/fase-6.md); elas são pendências verificáveis, não decisões em aberto.
 
 **Aceite:** aplicação acessível por HTTPS no SWA Free chamando diretamente a API no App Service F1; CORS/preflight, JWT e identidade gerenciada funcionando; migração controlada aplicada sem seed; deploy automático a partir da `main` com smoke aprovado; backup automático habilitado e limitações de fotos/chaves registradas; custo recorrente zero verificado, com parada e revisão se algum recurso exigir pagamento.
 
@@ -302,14 +306,15 @@ Descarte/reconciliação será retomável após iniciar/reativar o serviço; ite
 
 As escolhas de produto foram fechadas com Tiago nesta revisão: contexto acadêmico/sintético; BRL/pt-BR/São Paulo; tarifa configurada sem padrão comercial; recortes financeiros por evento e conciliação diária; identificador em tela/cópia; retirada por terceiro excluída; fotos opcionais; retenção, cotas, perfil de carga, acessibilidade e contingência definidos acima.
 
-Não restam decisões de escopo em aberto para esta base. As atividades abaixo são verificações futuras, **não resultados concluídos**:
+Não restam decisões de escopo em aberto para esta base. A tabela abaixo distingue o que já foi implementado localmente do que permanece como verificação futura; ela **não declara publicação, backup, acessibilidade ou custo zero como concluídos**:
 
 | Responsável | Atividade | Momento e evidência |
 | --- | --- | --- |
-| Tiago / implementação | Criar/testar funcionalidades, segurança, acessibilidade e exemplos de fronteira | Fases 1–5; resultados rastreáveis a RF/RNF, sem reaproveitar relatos de execução inexistentes |
-| Tiago / implementação | Refinar aparência, hierarquia e linguagem de todas as telas antes da publicação | Pré-Fase 6, conforme §5.7; evidências de temas, acessibilidade e suítes atualizadas |
-| Tiago / implementação | Implementar a visualização interativa das vagas, com grade, painel, preferência local e seleção no check-in | Pré-Fase 6, conforme §5.8; evidências de contrato, teclado/toque, 320 px e suítes atualizadas |
-| Tiago / publicação | Verificar elegibilidade/região/cotas, provisionar manualmente os recursos gratuitos e publicar o ambiente único de produção | Fase 6, conforme §5.10; checklist do portal, deploy automático, smoke e plano de custo zero verificável, sem upgrade pago automático |
+| Tiago / implementação | Implementar e verificar funcionalidades, segurança, acessibilidade e exemplos de fronteira | Fases 1–5 e refinamentos pré-Fase 6 implementados localmente; resultados rastreáveis a RF/RNF nos documentos de fase. Revisão manual de acessibilidade permanece pendente onde registrada, sem declarar conformidade WCAG. |
+| Tiago / implementação | Refinar aparência, hierarquia e linguagem de todas as telas antes da publicação | Implementado em 30/11/2026 conforme §5.7; evidências e limitações em [Refinamento visual e de linguagem](fases/refino-visual-frontend.md). Revisão manual com tecnologia assistiva permanece pendente. |
+| Tiago / implementação | Implementar a visualização interativa das vagas, com grade, painel, preferência local e seleção no check-in | Implementada em 30/11/2026 conforme §5.8; evidências em [Visualização interativa das vagas](fases/visualizacao-interativa-vagas.md). Medição de p95 e revisão manual permanecem pendentes. |
+| Tiago / implementação | Implementar a geração assistida de vagas e a leitura das vistorias no check-in e na retirada | Implementadas em 30/11/2026; evidências em [Geração assistida de vagas](fases/geracao-assistida-vagas.md) e [Vistorias visíveis](fases/vistorias-visiveis-checkin-retirada.md). |
+| Tiago / publicação | Verificar elegibilidade/região/cotas, provisionar manualmente os recursos gratuitos e publicar o ambiente único de produção | Fase 6, pendente, conforme §5.10; verificações em [Fase 6](fases/fase-6.md), com checklist do portal, deploy automático, smoke e plano de custo zero verificável, sem upgrade pago automático |
 | Tiago / qualidade | Medir perfil de teste e baseline de retirada simulada; revisar teclado/tecnologia assistiva | Antes da publicação; registrar ambiente, métricas e limitações, sem alegar conformidade já obtida |
 | Tiago / operação acadêmica | Habilitar e verificar o backup automático do Azure SQL; acompanhar periodicamente cotas e falhas | Durante a publicação; registrar retenção, limitação de fotos/chaves e ausência de RPO/RTO formal |
 | Tiago / implementação | Implementar os relatórios RF-12 | Backlog P1, sem fase definida; após a publicação |

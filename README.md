@@ -204,7 +204,7 @@ URL da API, origens permitidas, moeda/fuso, limites de upload, emissor/audiênci
 
 **Atenção ao Compose:** ele não lê User Secrets automaticamente. Forneça ao processo Compose somente os valores de que ele precisa, sem copiar todo o perfil de segredos para o container. Não versione `.env` com credenciais, certificados privados ou `secrets.json`; não publique dumps de configuração ou segredos em logs.
 
-Na publicação, forneça segredos por **variáveis de ambiente/App Settings do App Service**, sem dependência obrigatória de Key Vault. O acesso ao Azure SQL utiliza identidade gerenciada, sem senha do banco no cliente. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
+Na publicação, forneça segredos por **variáveis de ambiente/App Settings do App Service**, sem dependência obrigatória de Key Vault. O acesso ao Azure SQL usa autenticação SQL com login dedicado de runtime; a senha fica em App Settings e a credencial de migração fica em um secret separado no GitHub. Nunca use `sa` no runtime. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
 
 ### Comandos de desenvolvimento
 
@@ -220,7 +220,7 @@ docker compose up -d
 docker compose ps                       # aguarde o estado healthy
 ```
 
-Em `Development`, a conexão da API usa a conta `sa` local, fornecida por User Secrets, para que `Database.MigrateAsync()` crie o catálogo e aplique todo o esquema na primeira inicialização. **Não há etapa manual de preparação do banco**: um volume novo é configurado pela própria API. A conta `sa` é uma exceção restrita ao SQL local de desenvolvimento; a API não a utiliza em `Testing` nem em `Production`, e a publicação mantém identidade de migração controlada. Nunca use `sa` como credencial de runtime em ambiente publicado.
+Em `Development`, a conexão da API usa a conta `sa` local, fornecida por User Secrets, para que `Database.MigrateAsync()` crie o catálogo e aplique todo o esquema na primeira inicialização. **Não há etapa manual de preparação do banco**: um volume novo é configurado pela própria API. A conta `sa` é uma exceção restrita ao SQL local de desenvolvimento; a API não a utiliza em `Testing` nem em `Production`, e a publicação usa um login SQL de migração separado do runtime. Nunca use `sa` como credencial de runtime em ambiente publicado.
 
 Para uma segunda instância isolada de testes, use projeto Compose, porta e volume próprios:
 

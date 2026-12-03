@@ -1,8 +1,11 @@
 # Fase 6 — publicação única em produção
 
-**Status:** planejamento — não iniciada  
-**Data:** 03/12/2026  
-**Recorte:** PRD §5.10 e TDD §6.1  
+**Status:** planejamento — não iniciada
+
+**Data:** 03/12/2026
+
+**Recorte:** PRD §5.10 e TDD §6.1
+
 **Natureza:** checklist de verificações e decisões já fechadas; este documento **não é evidência de publicação, provisionamento, backup ou custo zero**.
 
 A Fase 6 publica o MVP acadêmico em um **único ambiente de produção sintético**, sem homologação, piloto ou ambiente intermediário. O objetivo é entregar a aplicação por HTTPS mantendo custo recorrente zero e aceitando pausas, cold starts e indisponibilidade sem SLA. Os relatórios RF-12 permanecem no backlog P1 e não fazem parte desta fase.

@@ -204,7 +204,7 @@ URL da API, origens permitidas, moeda/fuso, limites de upload, emissor/audiênci
 
 **Atenção ao Compose:** ele não lê User Secrets automaticamente. Forneça ao processo Compose somente os valores de que ele precisa, sem copiar todo o perfil de segredos para o container. Não versione `.env` com credenciais, certificados privados ou `secrets.json`; não publique dumps de configuração ou segredos em logs.
 
-Na publicação, o workflow consolidado aplica os **App Settings do App Service** lendo secrets/variáveis do GitHub; não configure esses valores manualmente no portal. O acesso ao Azure SQL usa autenticação SQL com login dedicado de runtime; a senha de runtime fica em secret do GitHub e é aplicada a `ConnectionStrings__Estacionamento`, enquanto a credencial de migração fica em secret separado e é usada somente no job de migração. Nunca use `sa` no runtime. O workflow deve falhar antes do deploy se um secret obrigatório faltar. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
+Na publicação, o workflow consolidado aplica os **App Settings do App Service Windows F1** lendo secrets/variáveis do GitHub; não configure esses valores manualmente no portal. O backend é publicado como código .NET, não container Windows. O Deployment Center do App Service Windows gera o workflow/credencial inicial, que o pipeline consolidado reutiliza. O acesso ao Azure SQL usa autenticação SQL com login dedicado de runtime; a senha de runtime fica em secret do GitHub e é aplicada a `ConnectionStrings__Estacionamento`, enquanto a credencial de migração fica em secret separado e é usada somente no job de migração. Nunca use `sa` no runtime. O workflow deve falhar antes do deploy se um secret obrigatório faltar. A publicação usa somente o backup automático do Azure SQL; fotos no R2 e chaves AES/JWT não são cobertas, risco aceito apenas para dados sintéticos.
 
 ### Publicação — secrets e App Settings
 
@@ -239,7 +239,7 @@ Os nomes abaixo são sugestões; mantenha os nomes reais gerados pelo Azure quan
 
 | Item | Origem | Ação |
 | --- | --- | --- |
-| Workflow/credencial do App Service | Deployment Center do App Service | Verificar se gerou OIDC (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) ou publish profile; preservar o nome gerado. |
+| Workflow/credencial do App Service | Deployment Center do App Service Windows | Verificar se gerou OIDC (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) ou publish profile; preservar o nome gerado. |
 | Workflow/token do SWA | Deployment Center do Static Web App | Verificar o token gerado (`AZURE_STATIC_WEB_APPS_API_TOKEN` ou nome equivalente). |
 | Federação OIDC | Portal Azure, quando aplicável | Reutilizar a configuração gerada; não criar uma app registration paralela. |
 

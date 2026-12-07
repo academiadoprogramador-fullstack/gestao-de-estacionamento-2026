@@ -6,7 +6,8 @@ name: gestao-estacionamento
 
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+    # CU28 foi removida do MCR; CU27 é a atual disponível. O digest fixa a imagem.
+    image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer

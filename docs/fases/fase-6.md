@@ -4,6 +4,8 @@
 
 **Data:** 03/12/2026
 
+**Revisão:** 07/12/2026 — backend alterado de App Service Linux F1 para **App Service Windows F1 com código .NET**, porque a configuração Linux com código .NET não gerou workflow no Deployment Center na conta-alvo; Windows F1 preserva custo zero e a geração do workflow.
+
 **Recorte:** PRD §5.10 e TDD §6.1
 
 **Natureza:** checklist de verificações e decisões já fechadas; este documento **não é evidência de publicação, provisionamento, backup ou custo zero**.
@@ -18,10 +20,10 @@ Estas escolhas não devem ser reabertas durante a implementação; se alguma nã
 | --- | --- |
 | Ambiente | Um único ambiente de produção sintético, sem homologação, piloto ou staging. |
 | Frontend | Angular no Azure Static Web Apps **Free**, com domínio HTTPS gratuito do provedor. |
-| Backend | ASP.NET Core no Azure App Service Linux **F1**, acessado diretamente pela SPA. |
+| Backend | ASP.NET Core no Azure App Service **Windows F1 com código .NET**, acessado diretamente pela SPA. Não é container Windows: containers Windows exigem plano pago e ficam fora do escopo. A escolha substitui o Linux com código .NET, que não gerou workflow no Deployment Center na conta-alvo. |
 | Banco | Azure SQL Database na **oferta gratuita**, com `useFreeLimit=true` e `freeLimitExhaustionBehavior=AutoPause`, usando **SQL auth** com logins dedicados. |
 | Fotos | Cloudflare R2 **Standard privado**, com bucket e token de produção separados de `dev` e `testes`. |
-| Provisionamento | Manual no portal Azure, com App Service e SWA tendo o **deployment no GitHub configurado pelo portal**; sem Bicep, Terraform ou IaC obrigatório. |
+| Provisionamento | Manual no portal Azure, com App Service Windows F1 (código .NET) e SWA tendo o **deployment no GitHub configurado pelo portal**; sem Bicep, Terraform ou IaC obrigatório. |
 | Deploy | O portal gera workflows e credenciais iniciais (OIDC, publish profile ou token do SWA); o agente consolida tudo em **um único pipeline** com `push` na `main` e `workflow_dispatch`. |
 | Credenciais SQL | Login de runtime com permissões mínimas e sem DDL; login de migração separado; administrador do servidor usado apenas no provisionamento manual. |
 | Configuração | O workflow consolidado aplica os **App Settings de produção** lendo secrets/variáveis do GitHub; valores sensíveis não são digitados manualmente no portal. Parâmetros públicos podem vir de `appsettings.Production.json` ou de variáveis do GitHub. |
@@ -37,10 +39,10 @@ As linhas abaixo são **verificações pendentes**, não decisões de escopo. Ne
 | ID | Verificação | Por que importa | Evidência necessária | Estado |
 | --- | --- | --- | --- | --- |
 | F6-Q01 | A assinatura Azure é elegível à oferta gratuita do Azure SQL na região escolhida, com 32 GB de dados, 32 GB de backup e AutoPause ao esgotar a cota? | Fora da oferta gratuita, o custo deixa de ser zero e a publicação deve parar. | Captura/registro da oferta, região, limites e elegibilidade na conta-alvo. | Pendente |
-| F6-Q02 | O App Service Linux F1 está disponível na região escolhida com runtime .NET 10 e suporta as dependências nativas do SkiaSharp? | O backend não inicia ou não processa fotos se o runtime/binário nativo não estiver disponível. | Registro do plano, runtime, teste de inicialização e processamento de imagem no F1. | Pendente |
+| F6-Q02 | O App Service Windows F1 com código .NET está disponível na região escolhida com runtime .NET 10, memória suficiente e suporte às dependências nativas Win32 do SkiaSharp? | O backend não inicia ou não processa fotos se o runtime/binário nativo não estiver disponível; a prova anterior em Linux não cobre Windows. | Registro do plano, runtime, presença de `runtimes/win-x64/native/libSkiaSharp.dll` no publish, teste de inicialização e processamento de imagem no F1 Windows. | Pendente |
 | F6-Q03 | O SWA Free está disponível com a origem HTTPS definitiva e fallback de rotas para `index.html`? | A origem exata alimenta CORS, a URL-base da API e o smoke da SPA. | Domínio do SWA registrado, configuração de fallback e build da SPA apontando para a API. | Pendente |
 | F6-Q04 | O bucket R2 de produção e o token dedicado estão criados, privados e dentro da franquia, separados de `dev` e `testes`? | Fotos e credenciais não podem compartilhar ambiente; a franquia precisa permanecer gratuita. | Nome do bucket, política privada, token de escopo mínimo e consumo inicial registrados. | Pendente |
-| F6-Q05 | O deployment do App Service e do SWA foi configurado pelo portal e gerou workflow/credencial (OIDC, publish profile ou token)? Os nomes reais dos secrets foram registrados? | O pipeline consolidado deve reutilizar o que o Azure criou, sem recriar OIDC/token manualmente. | Registro do mecanismo gerado, nomes dos secrets/variáveis e permissões necessárias. | Pendente |
+| F6-Q05 | O deployment do App Service Windows F1 e do SWA foi configurado pelo portal e gerou workflow/credencial (OIDC, publish profile ou token)? Os nomes reais dos secrets foram registrados? | O pipeline consolidado deve reutilizar o que o Azure criou, sem recriar OIDC/token manualmente; o Deployment Center no Linux com código .NET não gerou esse workflow na conta-alvo. | Registro do mecanismo gerado, nomes dos secrets/variáveis e permissões necessárias. | Pendente |
 | F6-Q06 | O login SQL de migração é separado do login de runtime e o procedimento é idempotente, com liberação temporária apenas do IP do runner? | O runtime não pode ter DDL e a migração não pode falhar nem abrir o banco desnecessariamente. | Script/comando de migração, login usado, regra de firewall temporária e teste em base vazia. | Pendente |
 | F6-Q07 | O provisionamento inicial do administrador é único e auditado, sem reutilizar `BootstrapDesenvolvimento`, e o runtime usa login SQL sem DDL? | O bootstrap de Development não deve ser reutilizado em produção; o primeiro acesso e o privilégio do runtime precisam ser controlados. | Procedimento registrado, conta criada uma única vez, permissões do login de runtime e evidência de auditoria. | Pendente |
 | F6-Q08 | A retenção do backup automático foi verificada e as limitações de fotos/chaves estão registradas? | O backup do SQL não cobre R2 nem chaves AES/JWT; a perda é risco aceito apenas para dados sintéticos. | Retenção observada, data da verificação e limitações registradas. | Pendente |
@@ -57,7 +59,7 @@ As linhas abaixo são **verificações pendentes**, não decisões de escopo. Ne
 ## 3. Ordem sugerida
 
 1. **Pré-provisionamento:** F6-Q01–Q05, Q12 e Q14; confirmar elegibilidade, região, runtime, origem, R2, deployment gerado, custo e logs.
-2. **Provisionamento e configuração:** criar SWA, App Service, Azure SQL e bucket R2; configurar o deployment no GitHub pelo portal, SQL auth, firewall, CORS, `AllowedHosts` e `ForwardedHeaders`; criar os secrets/variáveis do GitHub (F6-Q05, Q09–Q10 e Q16–Q17).
+2. **Provisionamento e configuração:** criar SWA, App Service Windows F1 com código .NET, Azure SQL e bucket R2; configurar o deployment no GitHub pelo portal, SQL auth, firewall, CORS, `AllowedHosts` e `ForwardedHeaders`; criar os secrets/variáveis do GitHub (F6-Q05, Q09–Q10 e Q16–Q17).
 3. **Banco e primeiro acesso:** preparar o login SQL de migração, aplicar migrations antes do deploy e provisionar o administrador uma única vez (F6-Q06–Q07).
 4. **Deploy e smoke:** consolidar os workflows gerados, aplicar os App Settings pelo workflow, publicar API e SPA, validar saúde, preflight, `401` sem sessão, carregamento da SPA e concorrência (F6-Q10–Q11 e Q17).
 5. **Jornada e operação:** executar a jornada sintética, medir cold start/pausa, verificar backup e registrar evidências e limitações (F6-Q08, Q13 e Q15).
@@ -65,7 +67,7 @@ As linhas abaixo são **verificações pendentes**, não decisões de escopo. Ne
 ## 4. Critérios para iniciar a implementação
 
 - [ ] PRD §5.10, TDD §6.1 e este checklist estão alinhados e sem contradições.
-- [ ] Elegibilidade, região, runtime e retenção de backup foram verificados na conta-alvo.
+- [ ] Elegibilidade, região, runtime Windows F1, binários Win32 do SkiaSharp, geração do workflow e retenção de backup foram verificados na conta-alvo.
 - [ ] Não há recurso obrigatório fora da oferta gratuita nem dependência silenciosa de plano pago.
 - [ ] Existe plano registrado para configuração de produção, SQL auth com logins separados, migração controlada, bootstrap do administrador e rollback por revert.
 - [ ] O workflow consolidado consegue aplicar App Settings com autenticação Azure suficiente e lê os secrets/variáveis do GitHub.

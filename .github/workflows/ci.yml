@@ -30,7 +30,9 @@ jobs:
       sqlserver:
         # Serviço efêmero exclusivo do CI. A senha abaixo não é usada em
         # nenhum ambiente real e o container só escuta em localhost.
-        image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+        # A tag CU28 foi removida do MCR; CU27 é a atual disponível.
+        # O digest mantém a imagem imutável mesmo se a tag for removida.
+        image: mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04@sha256:4402d880dd4c34bfa7d8705e56a86cd6c88da80a1f6bbbe741f999e76264a090
         env:
           ACCEPT_EULA: "Y"
           MSSQL_PID: Developer

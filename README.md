@@ -262,7 +262,7 @@ Os limites e o orçamento de fotos podem permanecer em `appsettings.Production.j
 
 ### Comandos de desenvolvimento
 
-Os comandos abaixo foram verificados com .NET SDK **10.0.114**, Node **26.13.1**, npm **12.2.2**, Docker **29.9.3**, Docker Compose **5.7.1** e host **x86-64**. As versões exatas de pacotes estão fixadas em `global.json`, `app/backend/Directory.Packages.props`, `app/frontend/package.json` e `app/frontend/package-lock.json`; a imagem do SQL está fixada em `mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04`.
+Os comandos abaixo foram verificados com .NET SDK **10.0.114**, Node **26.13.1**, npm **12.2.2**, Docker **29.9.3**, Docker Compose **5.7.1** e host **x86-64**. As versões exatas de pacotes estão fixadas em `global.json`, `app/backend/Directory.Packages.props`, `app/frontend/package.json` e `app/frontend/package-lock.json`; a imagem do SQL está fixada em `mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04` por digest, pois a tag CU28 foi removida do registro da Microsoft.
 
 **1. Preparar a infraestrutura SQL**
 
